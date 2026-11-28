@@ -6,8 +6,14 @@ import 'models.dart';
 import 'store.dart';
 
 class NL {
-  NL({required this.found, required this.ranges, required this.date, required this.title, required this.repeat});
+  NL({required this.found, required this.ranges, required this.date, required this.title, required this.repeat, this.timeSet = true, this.passed = false});
   final bool found;
+
+  /// False when only a day was written ("15 aug"): the person picks the time.
+  final bool timeSet;
+
+  /// "today 3am" after 3 am: the time had passed, so it moved to tomorrow.
+  final bool passed;
   final List<(int, int)> ranges;
   final DateTime? date;
   final String title;
@@ -127,7 +133,9 @@ NL parseNL(String text, {DateTime? now}) {
   var weekly = false;
   take(RegExp(r'\b(every\s+week|weekly)\b'), (_) => weekly = true);
   take(RegExp(r'\bin\s+(\d+)\s*(min|mins|minutes|minute|m|hour|hours|hr|hrs|h)\b'), (m) => inMin = int.parse(m.group(1)!) * (m.group(2)!.startsWith('h') ? 60 : 1));
+  var hadAmPm = false;
   take(RegExp(r'\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s?(am|pm)\b'), (m) {
+    hadAmPm = true;
     h = (int.parse(m.group(1)!) % 12) + (m.group(3) == 'pm' ? 12 : 0);
     mi = int.tryParse(m.group(2) ?? '') ?? 0;
   });
@@ -150,6 +158,30 @@ NL parseNL(String text, {DateTime? now}) {
     h = m.group(1) == 'noon' ? 12 : 23;
     mi = m.group(1) == 'noon' ? 0 : 59;
   });
+  // Dates: "25 aug", "aug 25", "25th august", "25/8". Next year if already past.
+  int? mDay, mMon;
+  const monRe = r'(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?';
+  int monOf(String s) => const ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(s.substring(0, 3)) + 1;
+  take(RegExp('\\b(?:on\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:of\\s+)?$monRe(?![a-z])'), (m) {
+    mDay = int.parse(m.group(1)!);
+    mMon = monOf(m.group(2)!);
+  });
+  if (mMon == null) {
+    take(RegExp('\\b(?:on\\s+)?$monRe\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b'), (m) {
+      mMon = monOf(m.group(1)!);
+      mDay = int.parse(m.group(2)!);
+    });
+  }
+  if (mMon == null) {
+    take(RegExp(r'(?<![\d:/])(\d{1,2})/(\d{1,2})(?![\d:/])'), (m) {
+      final dd = int.parse(m.group(1)!), mm = int.parse(m.group(2)!);
+      if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) {
+        mDay = dd;
+        mMon = mm;
+      }
+    });
+  }
+  if (mDay != null && (mDay! < 1 || mDay! > 31)) mMon = null;
   take(RegExp(r'\b(tonight)\b'), (_) {
     dayOff = 0;
     part = 21;
@@ -165,9 +197,16 @@ NL parseNL(String text, {DateTime? now}) {
 
   final found = ranges.isNotEmpty;
   DateTime? date;
+  var timeSet = h != null || part != null || inMin != null;
+  var passed = false;
   if (found) {
     if (inMin != null) {
       date = nowD.add(Duration(minutes: inMin!));
+    } else if (mMon != null) {
+      final hh = h ?? part ?? 9;
+      var d = DateTime(nowD.year, mMon!, mDay!, hh, h != null ? mi : 0);
+      if (DateTime(d.year, d.month, d.day).isBefore(DateTime(nowD.year, nowD.month, nowD.day))) d = DateTime(nowD.year + 1, mMon!, mDay!, d.hour, d.minute);
+      date = d;
     } else {
       final hh = h ?? part ?? 9;
       var d = DateTime(nowD.year, nowD.month, nowD.day);
@@ -180,9 +219,15 @@ NL parseNL(String text, {DateTime? now}) {
       }
       date = DateTime(d.year, d.month, d.day, hh, h != null ? mi : 0);
       if (dayOff == null && wd == null && !date.isAfter(nowD)) date = date.add(const Duration(days: 1));
-      if (dayOff == 0 && !date.isAfter(nowD) && h != null && h! < 12 && h! + 12 > nowD.hour) date = DateTime(date.year, date.month, date.day, h! + 12, mi);
+      if (dayOff == 0 && !date.isAfter(nowD) && h != null && h! < 12 && h! + 12 > nowD.hour && !hadAmPm) date = DateTime(date.year, date.month, date.day, h! + 12, mi);
+      // "today 3am" when 3 am is gone: keep that time, on the next day.
+      if (dayOff == 0 && !date.isAfter(nowD)) {
+        date = date.add(const Duration(days: 1));
+        passed = true;
+      }
     }
   }
+  if (!found) timeSet = true;
   if (weekly && date != null) rep = [date.weekday];
   ranges.sort((a, b) => a.$1.compareTo(b.$1));
   final sb = StringBuffer();
@@ -194,7 +239,7 @@ NL parseNL(String text, {DateTime? now}) {
   sb.write(src.substring(last.clamp(0, src.length)));
   var title = sb.toString().replaceAll(RegExp(r'\s{2,}'), ' ').replaceAll(RegExp(r'\s+(at|on|by|in|the|-|,)\s*$', caseSensitive: false), '').replaceAll(RegExp(r'^\s*(at|on|by)\s+', caseSensitive: false), '').trim();
   if (title.isNotEmpty) title = title[0].toUpperCase() + title.substring(1);
-  return NL(found: found, ranges: ranges, date: date, title: title, repeat: rep);
+  return NL(found: found, ranges: ranges, date: date, title: title, repeat: rep, timeSet: timeSet, passed: passed);
 }
 
 final _lead = RegExp(

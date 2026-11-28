@@ -121,7 +121,7 @@ void main() {
       }
 
       // To-do: steps sit under the title; pick a time; save without a reminder.
-      await tester.tap(find.byWidgetPredicate((w) => w.runtimeType.toString() == 'Dock2').first.evaluate().isEmpty ? find.text('x') : find.bySemanticsLabel('Save something').first);
+      await tester.tap(find.text('Paste a link or type a reminder'));
       await settle(tester, 800);
       await tester.tap(find.text('To-do'));
       await settle(tester, 500);
@@ -129,18 +129,24 @@ void main() {
       await tester.tap(find.text('Cancel').last);
       await settle(tester, 800);
 
-      await tester.tap(find.bySemanticsLabel('Saved'));
+      await tester.tap(find.bySemanticsLabel('Menu').last);
+      await settle(tester, 700);
+      await tester.tap(find.text('Saved').last);
       await settle(tester);
       await shot(tester, '${look}_4_saved');
-      await tester.tap(find.bySemanticsLabel('Folders'));
+      await tester.tap(find.bySemanticsLabel('Menu').last);
+      await settle(tester, 700);
+      await tester.tap(find.text('Folders').last);
       await settle(tester);
       await shot(tester, '${look}_5_folders');
-      await tester.tap(find.bySemanticsLabel('Profile'));
+      await tester.tap(find.bySemanticsLabel('Menu').last);
+      await settle(tester, 700);
+      await tester.tap(find.text('Profile').last);
       await settle(tester);
       await shot(tester, '${look}_6_profile');
 
       // Lil's corner from the flame.
-      await tester.tap(find.bySemanticsLabel('Today'));
+      await tester.tap(find.descendant(of: find.byWidgetPredicate((w) => w.runtimeType.toString() == 'HomeBack').last, matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == 'RoundBtn')));
       await settle(tester);
       await tester.tap(find.bySemanticsLabel(RegExp('10 day streak')).first);
       await settle(tester, 1200);

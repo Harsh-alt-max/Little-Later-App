@@ -1,4 +1,4 @@
-// Lil: a soft peach creature with ears. Ported from the Midnight prototype.
+// Lil: a juicy orange creature with ears. Ported from the Midnight prototype.
 //
 // One body for everyone; outfits are accessories. [MascotStyle] is kept so old
 // saved data still loads, but every style draws the same Lil.
@@ -11,7 +11,8 @@ enum MascotStyle { girl, teen, man }
 const kLilOutfits = ['Everyday', 'Cozy scarf', 'Headphones', 'Star crown'];
 const kLilOutfitCost = [0, 5, 10, 18];
 
-const _lilA = '#FFCDB8', _lilB = '#EE7E5E', _ear = '#F59274', _ink = '#0B0E22';
+// Juicy orange.
+const _lilA = '#FFDCC0', _lilB = '#FF8547', _ear = '#FF9558', _ink = '#1C1A33';
 
 String outfitSvg(int n, {String accent = '#FF9F7E'}) {
   switch (n) {
@@ -75,13 +76,13 @@ String mascotSvg({
 }
 
 /// App mark: Lil peeking over a line, on a light tile.
-String markSvg({String fg = '#F08A6C', String bg = '#FFFFFF', String line = '#16161A'}) {
+String markSvg({String fg = '#FF8A4E', String bg = '#FFFFFF', String line = '#16161A'}) {
   String eye(double x, double y, double r) =>
       '<ellipse cx="$x" cy="$y" rx="${6.2 * r}" ry="${8 * r}" fill="$_ink"/><ellipse cx="$x" cy="${y + 4.4 * r}" rx="${4 * r}" ry="${3 * r}" fill="$_lilA"/><circle cx="${x - 1.8 * r}" cy="${y - 2.8 * r}" r="${2 * r}" fill="#fff"/>';
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><clipPath id="c"><rect width="100" height="100" rx="26"/></clipPath><g clip-path="url(#c)"><rect width="100" height="100" fill="$bg"/>'
       '<ellipse cx="36" cy="42" rx="6" ry="9.5" transform="rotate(-24 36 42)" fill="$fg"/><ellipse cx="64" cy="42" rx="6" ry="9.5" transform="rotate(24 64 42)" fill="$fg"/>'
-      '<path d="M23 78V61a27 27 0 0 1 54 0v17z" fill="$fg"/>${eye(41.5, 61, 1.05)}${eye(58.5, 61, 1.05)}'
-      '<rect x="0" y="71.5" width="100" height="30" fill="$bg"/><rect x="13" y="70" width="74" height="3.6" rx="1.8" fill="$line"/></g></svg>';
+      '<path d="M23 65.5V61a27 27 0 0 1 54 0v4.5a4.5 4.5 0 0 1-4.5 4.5h-45A4.5 4.5 0 0 1 23 65.5z" fill="$fg"/>${eye(41.5, 60, 1.05)}${eye(58.5, 60, 1.05)}'
+      '<rect x="13" y="70.6" width="74" height="3.4" rx="1.7" fill="$line"/></g></svg>';
 }
 
 const kStarSvg =

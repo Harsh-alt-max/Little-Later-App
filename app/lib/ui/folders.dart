@@ -26,14 +26,15 @@ class FoldersView extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
             padding: EdgeInsets.fromLTRB(16, top + 18, 16, 150),
             children: [
+              const Padding(padding: EdgeInsets.fromLTRB(0, 0, 0, 16), child: HomeBack()),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Folders', style: t(34, FontWeight.w600, ll.ink, ls: -.03)),
+                      Text('Folders', style: t(32, FontWeight.w600, ll.ink, ls: -.035)),
                       const SizedBox(height: 4),
-                      Mono('${st.folders.length} folders · $total saves'),
+                      Text('${st.folders.length} folders · $total saves', style: t(14, FontWeight.w400, ll.ink3)),
                     ]),
                   ),
                   RoundBtn(

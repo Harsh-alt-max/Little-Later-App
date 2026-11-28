@@ -76,7 +76,7 @@ class AppStore extends ChangeNotifier {
   String userName = '';
   String userEmail = '';
   bool guest = true;
-  bool darkTheme = true;
+  bool darkTheme = false; // Sky light by default; dark lives in Profile
   bool haptics = true;
   bool notifOn = true;
   bool quietOn = true;
@@ -676,6 +676,7 @@ class AppStore extends ChangeNotifier {
     if (includeAccount) 'notes': notes.map((e) => e.toJson()).toList(),
     'prefs': {
       'dark': darkTheme,
+      'sky': darkTheme ? 'dark' : 'light',
       'haptics': haptics,
       'notif': notifOn,
       'quiet': quietOn,
@@ -730,7 +731,9 @@ class AppStore extends ChangeNotifier {
   }
 
   void _prefsFrom(Map p) {
-    darkTheme = true; // one look: Midnight
+    // Old saves always said dark (Midnight was the only look), so the Sky
+    // choice has its own key.
+    darkTheme = p['sky'] == 'dark';
     haptics = p['haptics'] != false;
     notifOn = p['notif'] != false;
     quietOn = p['quiet'] != false;

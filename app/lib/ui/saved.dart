@@ -41,23 +41,14 @@ class _SavedViewState extends State<SavedView> {
           if (groupOf(st, i) != null && i.kind != ItemKind.link) return false;
           final ok = switch (_filter) {
             'links' => i.kind == ItemKind.link,
-            'todos' => i.kind != ItemKind.link,
+            'todos' => i.kind == ItemKind.todoList,
+            'reminders' => i.kind == ItemKind.reminder,
             'images' => i.extra['photo'] == true,
             _ => true,
           };
           if (!ok) return false;
           return q.isEmpty || i.title.toLowerCase().contains(q) || i.folder.toLowerCase().contains(q) || i.domain.contains(q) || i.note.toLowerCase().contains(q);
         }).toList();
-        Widget vb(String v, String icon) => Tap(
-              onTap: () => st.setPrefs(view: v),
-              child: Container(
-                width: 36,
-                height: 32,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: st.viewMode == v ? (ll.dark ? ll.surface : Colors.white) : Colors.transparent, borderRadius: BorderRadius.circular(10)),
-                child: Opacity(opacity: st.viewMode == v ? 1 : .5, child: LLIcon(icon, size: 17, color: ll.ink)),
-              ),
-            );
         return EyesRefresh(
           onRefresh: s.app.refresh,
           child: ListView(
@@ -65,33 +56,31 @@ class _SavedViewState extends State<SavedView> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: EdgeInsets.fromLTRB(0, top + 18, 0, 150),
             children: [
+              const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 16), child: HomeBack()),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 22),
                 child: Row(children: [
-                  Expanded(child: Text('Saved', style: t(34, FontWeight.w600, ll.ink, ls: -.03))),
-                  Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(color: ll.chip, borderRadius: BorderRadius.circular(13)),
-                    child: Row(children: [vb('list', 'vlist'), vb('grid', 'vgrid'), vb('large', 'vlarge')]),
-                  ),
+                  Expanded(child: Text('Saved', style: t(32, FontWeight.w600, ll.ink, ls: -.035))),
+                  const ViewSwitch(),
                 ]),
               ),
+              Padding(padding: const EdgeInsets.fromLTRB(22, 4, 22, 0), child: Text('${items.length} ${items.length == 1 ? 'thing' : 'things'}', style: t(14, FontWeight.w400, ll.ink3))),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Container(
                   height: 48,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(color: ll.dark ? ll.surface : Colors.white, borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(color: ll.chip, borderRadius: BorderRadius.circular(16)),
                   child: Row(children: [
-                    Opacity(opacity: .5, child: LLIcon('search', size: 18, color: ll.ink)),
+                    LLIcon('search', size: 18, color: ll.ink3),
                     const SizedBox(width: 10),
                     Expanded(
                       child: TextField(
                         controller: _q,
                         autofocus: widget.autofocus,
                         onChanged: (_) => setState(() {}),
-                        style: t(15, FontWeight.w500, ll.ink),
-                        decoration: InputDecoration.collapsed(hintText: 'Search', hintStyle: t(15, FontWeight.w500, ll.ink3)),
+                        style: t(15, FontWeight.w400, ll.ink),
+                        decoration: InputDecoration.collapsed(hintText: 'Search', hintStyle: t(15, FontWeight.w400, ll.ink3)),
                       ),
                     ),
                     if (_q.text.isNotEmpty) Tap(onTap: () => setState(_q.clear), child: Opacity(opacity: .5, child: LLIcon('x', size: 16, color: ll.ink))),
@@ -100,7 +89,7 @@ class _SavedViewState extends State<SavedView> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                child: SegTabs(options: const [('all', 'All'), ('links', 'Links'), ('todos', 'To-dos'), ('images', 'Images')], value: _filter, onChanged: (v) => setState(() => _filter = v)),
+                child: SegTabs(options: const [('all', 'All'), ('links', 'Links'), ('todos', 'To-dos'), ('reminders', 'Reminders'), ('images', 'Images')], value: _filter, onChanged: (v) => setState(() => _filter = v)),
               ),
               ItemsView(
                 items: items,

@@ -49,7 +49,7 @@ class LittleLaterApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: store,
     builder: (context, _) {
-      const ll = LL.darkTheme;
+      final ll = store.darkTheme ? LL.darkTheme : LL.light;
       return MaterialApp(
         title: 'Little Later',
         debugShowCheckedModeBanner: false,
@@ -484,11 +484,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver implements Ap
           resizeToAvoidBottomInset: false,
           body: Stack(
             children: [
-              const Positioned.fill(
+              Positioned.fill(
                   child: IgnorePointer(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: RadialGradient(center: Alignment(0, -1.1), radius: 1.0, colors: [Color(0x1FFF9F7E), Color(0x00FF9F7E)], stops: [0, .7]),
+                        gradient: RadialGradient(center: const Alignment(-.9, -1.05), radius: 1.1, colors: [ll.headA, ll.headA.withValues(alpha: 0)], stops: const [0, .75]),
                       ),
                     ),
                   ),
@@ -513,17 +513,19 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver implements Ap
                   child: screen,
                 ),
               ),
-              if (MediaQuery.viewInsetsOf(context).bottom == 0 && !(_folder != null && _tab == 2 && _folder!.collab && false))
+              if (MediaQuery.viewInsetsOf(context).bottom == 0 && !(_folder != null && _folder!.collab))
                 Builder(
-                  builder: (context) => Dock2(
-                    index: _tab,
-                    plusOpen: _sheetOpen,
-                    showMic: !(_tab == 2 && _folder != null),
+                  builder: (context) => MenuDock(
+                    index: _folder != null ? -1 : _tab,
+                    unread: store.unreadNotes,
+                    savedCount: store.items.where((i) => !i.isDone && i.extra['msg'] != true).length,
+                    folderCount: store.folders.length,
+                    name: store.userName,
                     onTab: (i) {
                       AppScope.of(context).buzz(0);
                       _goTab(i);
                     },
-                    onPlus: () => openSave(folder: _folder?.name ?? ''),
+                    onNotes: openNotes,
                     onMic: () => openVoice(_c, folder: _folder?.name ?? ''),
                   ),
                 ),

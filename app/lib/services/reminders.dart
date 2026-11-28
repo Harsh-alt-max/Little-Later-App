@@ -48,7 +48,7 @@ class Reminders {
       enableVibration: v,
       vibrationPattern: v ? _strong : null,
       groupKey: group,
-      color: const Color(0xFFF08A6C),
+      color: const Color(0xFFFF8A4E),
     );
   }
 

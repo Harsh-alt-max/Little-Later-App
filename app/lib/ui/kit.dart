@@ -59,7 +59,7 @@ class Surface extends StatelessWidget {
       decoration: BoxDecoration(
         color: color ?? ll.surface,
         borderRadius: BorderRadius.circular(radius),
-        border: ll.dark ? null : Border.all(color: const Color(0x0D17130F)),
+        border: Border.all(color: ll.line),
       ),
       child: child,
     );
@@ -72,7 +72,7 @@ class Mono extends StatelessWidget {
   final Color? color;
   final double size;
   @override
-  Widget build(BuildContext context) => Text(text.toUpperCase(), style: mono(color ?? LL.of(context).ink2, size: size), maxLines: 1, overflow: TextOverflow.ellipsis);
+  Widget build(BuildContext context) => Text(text.toUpperCase(), style: mono(color ?? LL.of(context).ink3, size: size), maxLines: 1, overflow: TextOverflow.ellipsis);
 }
 
 /// Peach primary button.
@@ -186,7 +186,7 @@ class RoundBtn extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: bg ?? (ll.dark ? ll.surface2 : ll.surface), border: ll.dark ? null : Border.all(color: const Color(0x0D17130F))),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: bg ?? (ll.dark ? ll.surface2 : ll.surface), border: Border.all(color: ll.line)),
         child: Stack(alignment: Alignment.center, children: [
           LLIcon(icon, size: iconSize, color: fg ?? ll.ink),
           if (dot) Positioned(top: size * .2, right: size * .22, child: Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: ll.ember))),
@@ -403,7 +403,7 @@ class SheetFrame extends StatelessWidget {
       child: Container(
       margin: EdgeInsets.fromLTRB(8, 0, 8, 8 + pad),
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom - MediaQuery.paddingOf(context).top - 24),
-      decoration: BoxDecoration(color: ll.dark ? const Color(0xFF121216) : const Color(0xFFFAF8F5), borderRadius: BorderRadius.circular(36)),
+      decoration: BoxDecoration(color: ll.sheet, borderRadius: BorderRadius.circular(36)),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         GestureDetector(
           onTap: () => Navigator.of(context).maybePop(),
@@ -546,4 +546,41 @@ Future<DateTime?> pickDateTime(BuildContext context, {DateTime? initial}) async 
   final tm = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(init));
   if (tm == null) return null;
   return DateTime(d.year, d.month, d.day, tm.hour, tm.minute);
+}
+
+/// Back to Home, for the screens the menu opens (Saved, Folders, Profile).
+class HomeBack extends StatelessWidget {
+  const HomeBack({super.key});
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.centerLeft,
+        child: RoundBtn(icon: 'back', size: 44, iconSize: 20, label: 'Back to Home', onTap: () => AppScope.of(context).goTab(0)),
+      );
+}
+
+/// List / grid / big covers, the same three views in Saved and in folders.
+class ViewSwitch extends StatelessWidget {
+  const ViewSwitch({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final ll = LL.of(context);
+    final st = AppScope.of(context).store;
+    Widget vb(String v, String icon, String label) => Tap(
+          onTap: () => st.setPrefs(view: v),
+          semanticLabel: label,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 38,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: st.viewMode == v ? ll.surface : Colors.transparent, borderRadius: BorderRadius.circular(10), boxShadow: st.viewMode == v && !ll.dark ? const [BoxShadow(color: Color(0x1414203A), blurRadius: 3, offset: Offset(0, 1))] : null),
+            child: LLIcon(icon, size: 17, color: st.viewMode == v ? ll.ink : ll.ink3),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: ll.chip, borderRadius: BorderRadius.circular(13)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [vb('list', 'vlist', 'Show as list'), vb('grid', 'vgrid', 'Show as grid'), vb('large', 'vlarge', 'Show big covers')]),
+    );
+  }
 }

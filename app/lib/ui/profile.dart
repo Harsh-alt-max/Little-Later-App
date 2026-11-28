@@ -24,8 +24,9 @@ class ProfileView extends StatelessWidget {
         final monthDone = st.revisitedTotal;
         return ListView(
           physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(0, top + 22, 0, 150),
+          padding: EdgeInsets.fromLTRB(0, top + 18, 0, 150),
           children: [
+            const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 16), child: HomeBack()),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22),
               child: Row(children: [
@@ -129,6 +130,10 @@ class ProfileView extends StatelessWidget {
                   ),
                 ],
               ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+              child: SegTabs(options: const [('light', 'Light'), ('dark', 'Dark')], value: st.darkTheme ? 'dark' : 'light', onChanged: (v) => st.setTheme(v == 'dark')),
             ),
             Group(children: [
               SetRow(icon: 'music', title: 'Reminder sound', sub: '${const ['Lil hello', 'Pop pop', 'Soft chime'][st.tone]} · plays 3 times', trailingText: 'Change', onTap: () => toneSheet(context)),

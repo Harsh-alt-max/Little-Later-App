@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../theme/tokens.dart';
 import '../ui/items.dart' as v2;
+import '../ui/kit.dart' show ViewSwitch;
 import '../widgets/common.dart';
 import '../widgets/eyes_refresh.dart';
 import '../widgets/icons.dart';
@@ -708,7 +709,8 @@ class _FolderDetailState extends State<FolderDetail> {
                               decoration: BoxDecoration(color: ll.surface, borderRadius: BorderRadius.circular(28)),
                               child: Text('Empty for now. Add a link, reminder or to-do.', textAlign: TextAlign.center, style: t(14, FontWeight.w600, ll.ink3)),
                             )
-                          else
+                          else ...[
+                            const Padding(padding: EdgeInsets.only(bottom: 12), child: Align(alignment: Alignment.centerRight, child: ViewSwitch())),
                             Transform.translate(
                               offset: const Offset(-20, 0),
                               child: SizedBox(
@@ -716,6 +718,7 @@ class _FolderDetailState extends State<FolderDetail> {
                                 child: v2.ItemsView(items: its, view: st.viewMode, inFolder: true, by: f.collab),
                               ),
                             ),
+                          ],
                           const SizedBox(height: 14),
                           Tap(
                             onTap: () {

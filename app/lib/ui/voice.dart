@@ -238,6 +238,13 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
     });
   }
 
+  void _toggleKind(int i) {
+    _pause();
+    final rows = _pin();
+    if (i < rows.length) setState(() => rows[i].todo = !rows[i].todo);
+    Haptics.tick();
+  }
+
   Future<void> _addRow() async {
     _pause();
     final rows = _pin();
@@ -432,7 +439,7 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
                 else if (rows.isNotEmpty || _phase != _Phase.listening && _phase != _Phase.starting)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
-                    child: DraftList(rows: rows, mode: mode, listTitle: _titleNow, onMode: (m) => setState(() => _mode = m), onEdit: _editRow, onAdd: _addRow, onRename: _renameList),
+                    child: DraftList(rows: rows, mode: mode, listTitle: _titleNow, onMode: (m) => setState(() => _mode = m), onEdit: _editRow, onAdd: _addRow, onRename: _renameList, onKind: _toggleKind),
                   ),
                 Padding(
                   padding: const EdgeInsets.only(top: 12),

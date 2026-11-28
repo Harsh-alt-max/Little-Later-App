@@ -11,7 +11,6 @@ import '../widgets/eyes_refresh.dart';
 import 'items.dart';
 import 'kit.dart';
 import 'save.dart';
-import 'voice.dart';
 
 const _rank = {ItemKind.link: 0, ItemKind.todoList: 1, ItemKind.reminder: 2};
 
@@ -67,19 +66,14 @@ class _TodayViewState extends State<TodayView> {
         final hero = q.isEmpty ? null : q.first;
         final links = q.where((i) => i.kind == ItemKind.link).length, tds = q.where((i) => i.kind == ItemKind.todoList).length, rem = q.where((i) => i.kind == ItemKind.reminder).length;
         final name = st.userName.isEmpty ? '' : ', ${st.userName.split(' ').first}';
-        final strong = t(30, FontWeight.w600, ll.ink, ls: -.03, h: 1.2), soft = t(30, FontWeight.w600, ll.ink3, ls: -.03, h: 1.2);
         final parts = <(int, String, String)>[if (links > 0) (links, 'link', 'links'), if (tds > 0) (tds, 'to-do', 'to-dos'), if (rem > 0) (rem, 'reminder', 'reminders')];
-        final spans = <InlineSpan>[TextSpan(text: '${_greeting()}$name. ', style: soft)];
-        if (q.isEmpty) {
-          spans.addAll([TextSpan(text: 'Nothing', style: strong), TextSpan(text: ' is waiting. Enjoy the day.', style: soft)]);
-        } else {
-          spans.addAll([TextSpan(text: '${q.length} ${q.length == 1 ? 'thing is' : 'things are'}', style: strong), TextSpan(text: ' waiting: ', style: soft)]);
-          for (var i = 0; i < parts.length; i++) {
-            if (i > 0) spans.add(TextSpan(text: i == parts.length - 1 ? ' and ' : ', ', style: soft));
-            spans.add(TextSpan(text: '${parts[i].$1} ${parts[i].$1 == 1 ? parts[i].$2 : parts[i].$3}', style: strong));
-          }
-          spans.add(TextSpan(text: '.', style: soft));
+        final what = StringBuffer();
+        for (var i = 0; i < parts.length; i++) {
+          if (i > 0) what.write(i == parts.length - 1 ? ' and ' : ', ');
+          what.write('${parts[i].$1} ${parts[i].$1 == 1 ? parts[i].$2 : parts[i].$3}');
         }
+        final headA = q.isEmpty ? 'All clear' : q.length == 1 ? '1 thing' : '${q.length} things';
+        final headB = q.isEmpty ? 'for today' : 'waiting';
 
         final mine = st.items.where((i) => !i.isDone && groupOf(st, i) == null && i != hero && i.extra['msg'] != true).toList();
         int byWhen(Item a, Item b) => (a.whenTs == 0 ? 1 : 0).compareTo(b.whenTs == 0 ? 1 : 0) != 0 ? (a.whenTs == 0 ? 1 : 0).compareTo(b.whenTs == 0 ? 1 : 0) : a.whenTs.compareTo(b.whenTs);
@@ -87,7 +81,6 @@ class _TodayViewState extends State<TodayView> {
         final todos = mine.where((i) => i.kind == ItemKind.todoList).toList()..sort(byWhen);
         final rems = mine.where((i) => i.kind == ItemKind.reminder && i.whenTs > 0).toList()..sort(byWhen);
         final top = MediaQuery.paddingOf(context).top;
-        final n = AppStore.now();
 
         return Stack(
           children: [
@@ -102,48 +95,44 @@ class _TodayViewState extends State<TodayView> {
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Row(
                       children: [
-                        const MarkLogo(size: 34),
-                        const SizedBox(width: 10),
-                        Mono(
-                          '${const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][n.weekday - 1]}, ${n.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][n.month - 1]}',
-                        ),
+                        // The logo opens Lil's journey.
+                        Tap(onTap: () => s.app.openLil(), semanticLabel: '${st.mascotName}’s journey', child: const MarkLogo(size: 44)),
                         const Spacer(),
                         Tap(
                           onTap: () => s.app.openLil(streak: true),
                           semanticLabel: '${st.streak} day streak',
                           child: Container(
-                            height: 34,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            decoration: BoxDecoration(color: ll.dark ? ll.surface2 : ll.surface, borderRadius: BorderRadius.circular(99)),
+                            height: 38,
+                            padding: const EdgeInsets.only(left: 11, right: 14),
+                            decoration: BoxDecoration(color: ll.surface, borderRadius: BorderRadius.circular(99), border: Border.all(color: ll.line)),
                             child: Row(
                               children: [
-                                LLIcon('flame', size: 15, color: ll.ember, stroke: 2.2),
-                                const SizedBox(width: 5),
-                                Text('${st.streak}', style: t(13, FontWeight.w600, ll.ink)),
+                                LLIcon('flame', size: 16, color: ll.ember, stroke: 2.2),
+                                const SizedBox(width: 6),
+                                Text('${st.streak}', style: t(14, FontWeight.w600, ll.ink)),
                               ],
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        RoundBtn(icon: 'bell', size: 34, iconSize: 17, dot: st.unreadNotes > 0, onTap: s.app.openNotes, label: 'Notifications'),
-                        const SizedBox(width: 8),
-                        Tap(
-                          onTap: () => s.goTab(3),
-                          child: Container(
-                            width: 34,
-                            height: 34,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: ll.ink),
-                            child: Text(st.userName.isEmpty ? 'H' : st.userName[0].toUpperCase(), style: t(13, FontWeight.w600, ll.onInk)),
                           ),
                         ),
                       ],
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
-                    child: Text.rich(TextSpan(children: spans)),
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                    child: Text('${_greeting()}$name', style: t(15, FontWeight.w400, ll.ink2)),
                   ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+                    child: Text.rich(TextSpan(children: [
+                      TextSpan(text: '$headA ', style: t(36, FontWeight.w600, ll.ink, ls: -.04, h: 1.08)),
+                      TextSpan(text: headB, style: t(36, FontWeight.w600, ll.ink3, ls: -.04, h: 1.08)),
+                    ])),
+                  ),
+                  if (what.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 6, 24, 0),
+                      child: Text(what.toString(), style: t(13.5, FontWeight.w400, ll.ink3)),
+                    ),
                   // The save bar: tap and it grows into the save sheet.
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
@@ -154,9 +143,9 @@ class _TodayViewState extends State<TodayView> {
                         height: 56,
                         padding: const EdgeInsets.only(left: 16, right: 6),
                         decoration: BoxDecoration(
-                          color: ll.dark ? ll.surface : Colors.white,
+                          color: ll.surface,
                           borderRadius: BorderRadius.circular(20),
-                          border: ll.dark ? Border.all(color: ll.line) : null,
+                          border: Border.all(color: ll.line),
                         ),
                         child: Row(
                           children: [
@@ -166,25 +155,22 @@ class _TodayViewState extends State<TodayView> {
                                 onTap: _openBar,
                                 child: SizedBox(
                                   height: 56,
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: Text('Paste a link or type a reminder', maxLines: 1, overflow: TextOverflow.ellipsis, style: t(15, FontWeight.w500, ll.ink3)),
+                                  child: Row(
+                                    children: [
+                                      LLIcon('link', size: 18, color: ll.ink3),
+                                      const SizedBox(width: 11),
+                                      Expanded(child: Text('Paste a link or type a reminder', maxLines: 1, overflow: TextOverflow.ellipsis, style: t(15, FontWeight.w400, ll.ink3))),
+                                    ],
                                   ),
                                 ),
                               ),
                             ),
                             Tap(
                               onTap: () => openSave(context, mode: Mode.reminder),
+                              semanticLabel: 'Save a photo',
                               child: Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: Opacity(opacity: .6, child: LLIcon('photo', size: 18, color: ll.ink)),
-                              ),
-                            ),
-                            Tap(
-                              onTap: () => openVoice(context),
-                              child: Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: Opacity(opacity: .6, child: LLIcon('mic', size: 19, color: ll.ink)),
+                                padding: const EdgeInsets.all(11),
+                                child: LLIcon('photo', size: 19, color: ll.ink3),
                               ),
                             ),
                           ],
@@ -290,17 +276,17 @@ class _Head extends StatelessWidget {
   Widget build(BuildContext context) {
     final ll = LL.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 28, 22, 10),
+      padding: const EdgeInsets.fromLTRB(22, 30, 22, 12),
       child: Row(
         children: [
-          Mono(title),
+          Text(title, style: t(13.5, FontWeight.w500, ll.ink2)),
           const Spacer(),
           if (action != null)
             Tap(
               onTap: onAction,
-              child: Mono(action!, color: ll.ink),
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(action!, style: t(13.5, FontWeight.w400, ll.ink3))),
             ),
-          if (right != null) Mono(right!, color: ll.ink3),
+          if (right != null) Text(right!, style: t(13.5, FontWeight.w400, ll.ink3)),
         ],
       ),
     );
@@ -482,8 +468,12 @@ class _FocusState extends State<_Focus> with SingleTickerProviderStateMixin {
                                     child: StepsList(item: it, max: 5),
                                   ),
                                 const SizedBox(height: 14),
+                                // Later · Open · Done
                                 Row(
                                   children: [
+                                    Expanded(child: GhostBtn(label: 'Later', onTap: () => markLater(s, it))),
+                                    if (link) ...[const SizedBox(width: 8), RoundBtn(icon: 'ext', size: 52, label: 'Open', bg: ll.chip, onTap: () => openUrl(s, it))],
+                                    const SizedBox(width: 8),
                                     Expanded(
                                       child: Builder(
                                         builder: (bc) => InkBtn(
@@ -492,9 +482,6 @@ class _FocusState extends State<_Focus> with SingleTickerProviderStateMixin {
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    RoundBtn(icon: 'clock', size: 52, label: 'Later', bg: ll.chip, onTap: () => markLater(s, it)),
-                                    if (link) ...[const SizedBox(width: 8), RoundBtn(icon: 'ext', size: 52, label: 'Open', bg: ll.chip, onTap: () => openUrl(s, it))],
                                   ],
                                 ),
                               ],
@@ -527,7 +514,7 @@ class _FocusState extends State<_Focus> with SingleTickerProviderStateMixin {
               margin: const EdgeInsets.symmetric(horizontal: 12),
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
               decoration: BoxDecoration(
-                color: ll.dark ? ll.surface2 : const Color(0xFFEFECE7),
+                color: ll.dark ? ll.surface2 : ll.surface2,
                 borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
               ),
               child: Row(

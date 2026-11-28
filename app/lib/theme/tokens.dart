@@ -33,58 +33,62 @@ class LL extends ThemeExtension<LL> {
   static const gold = Color(0xFFFFD54A);
   static const danger = Color(0xFFFF8A8A);
 
-  /// Daylight: warm paper, ink text, peach accent.
+  /// Sky light: cool paper, navy ink. Solid buttons are ink; Sky blue is for
+  /// small accents (times, links). Text has three levels: ink, ink2 (66%),
+  /// ink3 (46%: placeholders, meta, "See all").
   static const light = LL(
     dark: false,
-    bg: Color(0xFFF6F4F1),
+    bg: Color(0xFFF1F5FB),
     surface: Color(0xFFFFFFFF),
-    surface2: Color(0xFFEFECE7),
-    line: Color(0x1217130F),
-    ink: Color(0xFF17130F),
-    ink2: Color(0x8017130F),
-    ink3: Color(0x4D17130F),
+    surface2: Color(0xFFE8EEF7),
+    line: Color(0x1414203A),
+    ink: Color(0xFF14203A),
+    ink2: Color(0xA814203A),
+    ink3: Color(0x7514203A),
     onInk: Color(0xFFFFFFFF),
-    blue: Color(0xFFEE6F47),
-    blue2: Color(0xFFF59274),
-    blueSoft: Color(0x1FEE6F47),
-    blueInk: Color(0xFFC9502A),
-    headA: Color(0x1AF0764F),
-    headB: Color(0xFFF6F4F1),
-    glass: Color(0xDBFFFFFF),
-    stripe: Color(0x0F16161A),
+    blue: Color(0xFF14203A),
+    blue2: Color(0xFF2463AE),
+    blueSoft: Color(0x1F2463AE),
+    blueInk: Color(0xFF2463AE),
+    headA: Color(0xFFD6E5FB),
+    headB: Color(0xFFF1F5FB),
+    glass: Color(0xE0FFFFFF),
+    stripe: Color(0x0D14203A),
     shadow: [],
   );
 
-  /// Midnight: near-black, warm ink, peach accent.
+  /// Soft black (not navy): #0E0E10 with neutral greys, light sky accents.
   static const darkTheme = LL(
     dark: true,
-    bg: Color(0xFF0A0A0C),
-    surface: Color(0xFF141418),
-    surface2: Color(0xFF1A1A1F),
-    line: Color(0x0FFFFFFF),
-    ink: Color(0xFFF4F1EC),
-    ink2: Color(0x6BF4F1EC),
-    ink3: Color(0x3DF4F1EC),
-    onInk: Color(0xFF0A0A0C),
-    blue: Color(0xFFFF9F7E),
-    blue2: Color(0xFFFFB59A),
-    blueSoft: Color(0x24FF9F7E),
-    blueInk: Color(0xFFFFB59A),
-    headA: Color(0x1FFF9F7E),
-    headB: Color(0xFF0A0A0C),
-    glass: Color(0xC71A1A1F),
-    stripe: Color(0x12FFFFFF),
+    bg: Color(0xFF0E0E10),
+    surface: Color(0xFF1A1A1D),
+    surface2: Color(0xFF222226),
+    line: Color(0x12FFFFFF),
+    ink: Color(0xFFF2F2F3),
+    ink2: Color(0xA8F2F2F3),
+    ink3: Color(0x75F2F2F3),
+    onInk: Color(0xFF0E0E10),
+    blue: Color(0xFFF2F2F3),
+    blue2: Color(0xFF9CC9FF),
+    blueSoft: Color(0x249CC9FF),
+    blueInk: Color(0xFF9CC9FF),
+    headA: Color(0x0AFFFFFF),
+    headB: Color(0xFF0E0E10),
+    glass: Color(0xE01A1A1D),
+    stripe: Color(0x11FFFFFF),
     shadow: [],
   );
 
   /// Bottom sheets.
-  Color get sheet => dark ? const Color(0xF0121216) : const Color(0xF7FAF8F5);
+  Color get sheet => dark ? const Color(0xFF1A1A1D) : const Color(0xFFFFFFFF);
   /// Neutral tile behind icons, chips and segmented controls.
   Color get chip => stripe;
   /// Text on the accent colour.
-  Color get onAccent => const Color(0xFF17130F);
+  Color get onAccent => onInk;
   /// The streak flame.
-  Color get ember => dark ? const Color(0xFFF08A55) : const Color(0xFFE0662D);
+  Color get ember => const Color(0xFFFF7A3D);
+  /// Lil's colour (Juicy orange).
+  static const lil = Color(0xFFFF8A4E);
 
   /// Shadow under blue buttons/tiles: 0 10px 24px rgba(61,107,245,.35)
   /// Kept very soft on purpose: heavy glows look artificial.
@@ -134,23 +138,23 @@ ThemeData buildTheme(LL ll) => ThemeData(
       highlightColor: Colors.transparent,
       colorScheme: ColorScheme.fromSeed(seedColor: ll.blue, brightness: ll.dark ? Brightness.dark : Brightness.light, surface: ll.surface).copyWith(
         primary: ll.blue,
-        onPrimary: const Color(0xFF17130F),
-        surface: ll.dark ? const Color(0xFF16161A) : Colors.white,
-        surfaceContainerHigh: ll.dark ? const Color(0xFF16161A) : Colors.white,
+        onPrimary: ll.onInk,
+        surface: ll.dark ? const Color(0xFF1A1A1D) : Colors.white,
+        surfaceContainerHigh: ll.dark ? const Color(0xFF1A1A1D) : Colors.white,
         onSurface: ll.ink,
       ),
       timePickerTheme: TimePickerThemeData(
-        backgroundColor: ll.dark ? const Color(0xFF16161A) : Colors.white,
+        backgroundColor: ll.dark ? const Color(0xFF1A1A1D) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         dialBackgroundColor: ll.surface2,
         hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       datePickerTheme: DatePickerThemeData(
-        backgroundColor: ll.dark ? const Color(0xFF16161A) : Colors.white,
+        backgroundColor: ll.dark ? const Color(0xFF1A1A1D) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        headerBackgroundColor: ll.dark ? const Color(0xFF16161A) : Colors.white,
+        headerBackgroundColor: ll.dark ? const Color(0xFF1A1A1D) : Colors.white,
         headerForegroundColor: ll.ink,
       ),
-      textSelectionTheme: TextSelectionThemeData(cursorColor: ll.blue),
+      textSelectionTheme: TextSelectionThemeData(cursorColor: ll.blueInk),
       extensions: [ll],
     );

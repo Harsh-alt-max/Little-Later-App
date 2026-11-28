@@ -241,7 +241,7 @@ class _LilCornerState extends State<LilCorner> {
                   final i = _try!, cost = kLilOutfitCost[i], can = st.hearts >= cost;
                   return Container(
                     padding: const EdgeInsets.fromLTRB(10, 10, 14, 14),
-                    decoration: BoxDecoration(color: ll.dark ? const Color(0xFF16161A) : Colors.white, borderRadius: BorderRadius.circular(28), border: Border.all(color: ll.line)),
+                    decoration: BoxDecoration(color: ll.surface, borderRadius: BorderRadius.circular(28), border: Border.all(color: ll.line)),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Row(children: [
                         SizedBox(width: 84, height: 84, child: MascotView(stage: 3, outfit: i, staticMood: Mood.happy)),
@@ -354,7 +354,7 @@ class _StreakMomentState extends State<StreakMoment> with SingleTickerProviderSt
               opacity: _a,
               child: Container(
                 padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
-                decoration: BoxDecoration(color: ll.dark ? const Color(0xFF16161A) : const Color(0xFFFAF8F5), borderRadius: BorderRadius.circular(34)),
+                decoration: BoxDecoration(color: ll.sheet, borderRadius: BorderRadius.circular(34)),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Lil(size: 120, mood: Mood.happy),
                   Row(mainAxisSize: MainAxisSize.min, children: [

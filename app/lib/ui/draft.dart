@@ -10,11 +10,14 @@ import 'actions.dart';
 import 'kit.dart';
 
 class Draft {
-  Draft(this.title, {this.when, this.repeat = const []});
+  Draft(this.title, {this.when, this.repeat = const [], this.todo = false});
   String title;
   DateTime? when;
   List<int> repeat;
-  Draft copy() => Draft(title, when: when, repeat: repeat);
+
+  /// Add this row as a to-do (with its time as the due date), not a reminder.
+  bool todo;
+  Draft copy() => Draft(title, when: when, repeat: repeat, todo: todo);
 }
 
 /// Rows for [text]: several things, one thing, or nothing.
@@ -57,18 +60,26 @@ String addDrafts(AppScope s, List<Draft> rows, {required String mode, required S
   } else {
     final times = reminderTimes(rows);
     for (var i = 0; i < rows.length; i++) {
-      made.add(newItem(ItemKind.reminder, rows[i].title, folder: folder, when: times[i], repeat: rows[i].repeat));
+      made.add(rows[i].todo
+          ? newItem(ItemKind.todoList, rows[i].title, folder: folder, when: rows[i].when, repeat: rows[i].repeat)
+          : newItem(ItemKind.reminder, rows[i].title, folder: folder, when: times[i], repeat: rows[i].repeat));
     }
   }
   for (final it in made.reversed) {
     st.addItem(it);
   }
   s.app.gain(5 * made.length);
+  final nTodo = made.where((i) => i.kind == ItemKind.todoList).length, nRem = made.length - nTodo;
+  String plural(int n, String one, String many) => '$n ${n == 1 ? one : many}';
   final msg = mode == 'list'
       ? 'Added a to-do list · ${rows.length} ${rows.length == 1 ? 'step' : 'steps'}'
       : made.length == 1
-      ? 'Added · ${_when(DateTime.fromMillisecondsSinceEpoch(made.first.whenTs))}'
-      : 'Added ${made.length} reminders';
+      ? (made.first.whenTs > 0 ? 'Added · ${_when(DateTime.fromMillisecondsSinceEpoch(made.first.whenTs))}' : 'To-do added')
+      : nTodo == 0
+      ? 'Added ${made.length} reminders'
+      : nRem == 0
+      ? 'Added ${plural(nTodo, 'to-do', 'to-dos')}'
+      : 'Added ${plural(nRem, 'reminder', 'reminders')} and ${plural(nTodo, 'to-do', 'to-dos')}';
   s.toast.show(
     msg,
     undo: () {
@@ -82,11 +93,14 @@ String addDrafts(AppScope s, List<Draft> rows, {required String mode, required S
 
 /// The rows, with reminders / to-do list tabs and a "+" row at the end.
 class DraftList extends StatelessWidget {
-  const DraftList({super.key, required this.rows, required this.mode, required this.listTitle, required this.onMode, required this.onEdit, required this.onAdd, required this.onRename});
+  const DraftList({super.key, required this.rows, required this.mode, required this.listTitle, required this.onMode, required this.onEdit, required this.onAdd, required this.onRename, this.onKind});
   final List<Draft> rows;
   final String mode, listTitle;
   final ValueChanged<String> onMode;
   final ValueChanged<int> onEdit;
+
+  /// Switch one row between reminder and to-do.
+  final ValueChanged<int>? onKind;
   final VoidCallback onAdd, onRename;
 
   @override
@@ -128,7 +142,9 @@ class DraftList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (n > 0) ...[
-          SegTabs(options: [('reminders', n == 1 ? '1 reminder' : '$n reminders'), ('list', '1 to-do list')], value: mode, onChanged: onMode, height: 38),
+          SegTabs(options: [('reminders', n == 1 ? 'Separate' : '$n separate'), ('list', '1 to-do list')], value: mode, onChanged: onMode, height: 38),
+          if (!list && onKind != null)
+            Padding(padding: const EdgeInsets.fromLTRB(4, 6, 4, 2), child: Text('Tap Reminder or To-do on a row to switch it.', style: t(12.5, FontWeight.w400, ll.ink3))),
           const SizedBox(height: 4),
         ],
         if (list && n > 0)
@@ -144,9 +160,23 @@ class DraftList extends StatelessWidget {
           list
               ? row(lead: circle, title: rows[i].title, right: rows[i].when == null ? '' : fmtT(rows[i].when!), step: true, onTap: () => onEdit(i), key: 'draft-$i')
               : row(
-                  lead: Opacity(opacity: .7, child: LLIcon('bell', size: 16, color: ll.ink)),
+                  lead: Tap(
+                    onTap: onKind == null ? null : () => onKind!(i),
+                    semanticLabel: rows[i].todo ? 'To-do, tap for reminder' : 'Reminder, tap for to-do',
+                    child: Container(
+                      height: 28,
+                      padding: const EdgeInsets.only(left: 8, right: 10),
+                      decoration: BoxDecoration(color: ll.surface, borderRadius: BorderRadius.circular(99), border: Border.all(color: ll.line)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        LLIcon(rows[i].todo ? 'todo' : 'bell', size: 13, color: ll.ink2),
+                        const SizedBox(width: 5),
+                        Text(rows[i].todo ? 'To-do' : 'Reminder', style: t(12, FontWeight.w500, ll.ink2)),
+                      ]),
+                    ),
+                  ),
                   title: rows[i].title,
-                  right: '${_when(times[i])}${rows[i].repeat.isNotEmpty ? ' ↻' : ''}',
+                  right: rows[i].todo ? (rows[i].when == null ? 'No date' : _when(rows[i].when!)) : '${_when(times[i])}${rows[i].repeat.isNotEmpty ? ' ↻' : ''}',
+                  rightColor: rows[i].todo && rows[i].when == null ? ll.ink3 : null,
                   onTap: () => onEdit(i),
                   key: 'draft-$i',
                 ),
@@ -166,7 +196,7 @@ class DraftList extends StatelessWidget {
               children: [
                 LLIcon('plus', size: 16, color: ll.ink2),
                 const SizedBox(width: 10),
-                Text(list && n > 0 ? 'Add a step' : 'Add a reminder', style: t(15, FontWeight.w500, ll.ink2)),
+                Text(list && n > 0 ? 'Add a step' : 'Add another', style: t(15, FontWeight.w500, ll.ink2)),
               ],
             ),
           ),
@@ -195,6 +225,7 @@ class _DraftSheet extends StatefulWidget {
 class _DraftSheetState extends State<_DraftSheet> {
   late final _title = TextEditingController(text: widget.draft?.title ?? '');
   late DateTime? _at = widget.draft != null ? widget.draft!.when : (widget.step ? null : widget.suggest);
+  late bool _todo = widget.draft?.todo ?? false;
 
   @override
   void dispose() {
@@ -207,7 +238,8 @@ class _DraftSheetState extends State<_DraftSheet> {
     if (v.isEmpty) return;
     final d = (widget.draft?.copy() ?? Draft(v))
       ..title = v
-      ..when = _at;
+      ..when = _at
+      ..todo = _todo;
     Navigator.of(context).pop((row: d, changed: true));
   }
 
@@ -220,7 +252,12 @@ class _DraftSheetState extends State<_DraftSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SheetHead(isNew ? (widget.step ? 'New step' : 'New reminder') : (widget.step ? 'Change step' : 'Change reminder')),
+        SheetHead(isNew ? (widget.step ? 'New step' : 'Add another') : (widget.step ? 'Change step' : (_todo ? 'Change to-do' : 'Change reminder'))),
+        if (!widget.step)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: SegTabs(options: const [('r', 'Reminder'), ('t', 'To-do')], value: _todo ? 't' : 'r', onChanged: (v) => setState(() => _todo = v == 't'), height: 40),
+          ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(color: ll.chip, borderRadius: BorderRadius.circular(18)),
@@ -256,7 +293,7 @@ class _DraftSheetState extends State<_DraftSheet> {
                 LLIcon('clock', size: 17, color: shown == null ? ll.ink2 : ll.blueInk),
                 const SizedBox(width: 10),
                 Expanded(child: Text(shown == null ? 'No time' : _when(shown), style: t(15, FontWeight.w500, shown == null ? ll.ink2 : ll.blueInk))),
-                if (widget.step && _at != null)
+                if ((widget.step || _todo) && _at != null)
                   Tap(
                     onTap: () => setState(() => _at = null),
                     child: Padding(

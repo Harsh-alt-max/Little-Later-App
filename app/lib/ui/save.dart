@@ -113,7 +113,7 @@ class PlanPreview extends StatelessWidget {
         );
     final title = cleanTitle(r.title);
     return Wrap(alignment: center ? WrapAlignment.center : WrapAlignment.start, spacing: 6, runSpacing: 6, children: [
-      if (r.date != null) chip('clock', '${fmtDay(r.date!)}, ${fmtT(r.date!)}', accent: true),
+      if (r.date != null) chip('clock', r.timeSet ? '${fmtDay(r.date!)}, ${fmtT(r.date!)}' : '${fmtDay(r.date!)}, pick a time', accent: true),
       if (r.repeat.isNotEmpty) chip('repeat', r.repeatText),
       if (title.isNotEmpty) chip(null, '“${shortText(title, 26)}”'),
     ]);
@@ -316,6 +316,28 @@ class SaveBodyState extends State<SaveBody> {
   NL? _sayWhen; // a time typed after a pasted link
   bool _remind = true; // to-dos can be saved without a reminder
   List<int> _repeat = [];
+  // A time picked for a day that was typed ("15 aug school task"), kept only
+  // while the text stays the same.
+  TimeOfDay? _nlPick;
+  String _nlPickFor = '';
+
+  DateTime? _typedWhen(NL nl, String text) {
+    final d = nl.date;
+    if (d == null) return null;
+    if (_nlPick != null && _nlPickFor == text) return DateTime(d.year, d.month, d.day, _nlPick!.hour, _nlPick!.minute);
+    return d;
+  }
+
+  Future<bool> _pickTypedTime(NL nl, String text) async {
+    final cur = _typedWhen(nl, text) ?? AppStore.now();
+    final tm = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(cur));
+    if (tm == null || !mounted) return false;
+    setState(() {
+      _nlPick = tm;
+      _nlPickFor = text;
+    });
+    return true;
+  }
   bool _pickDays = false;
   final List<String> _steps = [];
   String? _photo;
@@ -415,7 +437,7 @@ class SaveBodyState extends State<SaveBody> {
           _Tile('Tomorrow', '9:00 am', () => at(1, 9)),
           _Tile('Weekend', 'Sat 10 am', weekend),
           pick,
-          const _Tile('None', 'Just save', _none),
+          const _Tile('None', 'No reminder', _none),
         ];
       case Mode.reminder:
         return [
@@ -506,7 +528,14 @@ class SaveBodyState extends State<SaveBody> {
       final r = parseNL(text);
       title = cleanTitle(r.found ? r.title : text);
       if (title.isEmpty) title = text;
-      when = r.date ?? _chosen();
+      if (r.date != null) {
+        // A day with no time: the person picks the time.
+        if (!r.timeSet && !(_nlPick != null && _nlPickFor == text)) await _pickTypedTime(r, text);
+        if (!mounted) return;
+        when = _typedWhen(r, text);
+      } else {
+        when = _chosen();
+      }
       if (_mode == Mode.reminder && when == null) {
         await _pickDate();
         when = _override;
@@ -753,7 +782,10 @@ class SaveBodyState extends State<SaveBody> {
         SheetLabel(_mode == Mode.todo ? 'When' : _mode == Mode.link ? 'Bring it back' : 'When${nlFound ? ' · set from what you typed' : ''}'),
         Builder(builder: (_) {
           final locked = nlFound || (_mode == Mode.link && _sayWhen != null);
-          final when = locked ? (nlFound ? plan.nl.date : _sayWhen!.date) : _chosen();
+          final when = locked ? (nlFound ? _typedWhen(plan.nl, text) : _sayWhen!.date) : _chosen();
+          final typed = locked && nlFound;
+          final needTime = typed && !plan.nl.timeSet && !(_nlPick != null && _nlPickFor == text);
+          final passed = typed && plan.nl.passed && !(_nlPick != null && _nlPickFor == text);
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             IgnorePointer(
               ignoring: locked,
@@ -798,28 +830,36 @@ class SaveBodyState extends State<SaveBody> {
                 ),
               ),
             ),
-            // The exact time, with a clock to change it.
+            // The exact time, with a clock to change it (also for a typed time).
             if (when != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Tap(
                   scale: .98,
-                  onTap: locked ? null : _pickTimeOnly,
+                  onTap: typed ? () => _pickTypedTime(plan.nl, text) : (locked ? null : _pickTimeOnly),
                   child: Container(
-                    height: 48,
-                    padding: const EdgeInsets.only(left: 14, right: 6),
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.only(left: 14, right: 6, top: 6, bottom: 6),
                     decoration: BoxDecoration(color: ll.chip, borderRadius: BorderRadius.circular(16)),
                     child: Row(children: [
-                      LLIcon('clock', size: 17, color: ll.ink),
+                      LLIcon('clock', size: 17, color: ll.ink2),
                       const SizedBox(width: 10),
-                      Expanded(child: Text('${fmtDay(when)}, ${fmtT(when)}${locked ? ' · from what you typed' : ''}', style: t(15, FontWeight.w500, ll.ink))),
-                      if (!locked)
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                          Text(needTime ? '${fmtDay(when)} · pick a time' : '${fmtDay(when)}, ${fmtT(when)}', style: t(15, FontWeight.w500, ll.ink)),
+                          if (passed)
+                            Text('Today’s ${fmtT(when)} has passed, so it’s tomorrow', style: t(12.5, FontWeight.w400, ll.ink3))
+                          else if (typed && !needTime)
+                            Text('From what you typed', style: t(12.5, FontWeight.w400, ll.ink3)),
+                        ]),
+                      ),
+                      if (!locked || typed)
                         Container(
                           height: 36,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: ll.dark ? ll.surface : Colors.white, borderRadius: BorderRadius.circular(99)),
-                          child: Text('Change time', style: t(13, FontWeight.w500, ll.ink)),
+                          decoration: BoxDecoration(color: needTime ? ll.ink : ll.surface, borderRadius: BorderRadius.circular(99)),
+                          child: Text(needTime ? 'Pick time' : 'Change time', style: t(13, FontWeight.w500, needTime ? ll.onInk : ll.ink)),
                         ),
                     ]),
                   ),
