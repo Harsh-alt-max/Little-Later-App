@@ -84,7 +84,10 @@ class SyncService {
       store.savedFromRemote();
       _watchCollabs();
     }
-    if (_firstPull) {
+    // The first snapshot can come from the phone's cache, which may be missing
+    // things saved elsewhere (the Chrome extension). Only the server's copy
+    // counts as "pulled"; uploading before that would erase those saves.
+    if (_firstPull && !snap.metadata.isFromCache) {
       _firstPull = false;
       if (!(_firstDone?.isCompleted ?? true)) _firstDone!.complete();
       // Upload anything that only exists on this phone (e.g. saved as a guest).
@@ -102,19 +105,36 @@ class SyncService {
   }
 
   Future<void> _pushUser() async {
-    if (_email.isEmpty) return;
-    final payload = store.toJson();
-    payload['items'] = store.items.map((i) => i.toJson()..['thumbnail'] = i.thumbnail.startsWith('data:') ? '' : i.thumbnail).toList();
-    final body = jsonEncode(payload);
-    if (body.length > 880000) return; // Firestore rule caps backupPayload at 900k
+    if (_email.isEmpty || _firstPull) return;
+    final ref = _db.collection('users').doc(_email);
+    var merged = false;
     try {
-      await _db.collection('users').doc(_email).set({
-        'name': store.userName.isEmpty ? _email.split('@').first : store.userName,
-        'email': _email,
-        'backupPayload': body,
-        'lastSeenAt': DateTime.now().millisecondsSinceEpoch,
-      }, SetOptions(merge: true));
+      // Read the cloud copy, take in anything new (saves from the Chrome
+      // extension or another phone), then write: never a blind overwrite.
+      await _db.runTransaction((tx) async {
+        final snap = await tx.get(ref);
+        final raw = snap.data()?['backupPayload'];
+        if (raw is String && raw.isNotEmpty) {
+          try {
+            if (store.mergeRemote(jsonDecode(raw) as Map<String, dynamic>)) merged = true;
+          } catch (_) {}
+        }
+        final payload = store.toJson();
+        payload['items'] = store.items.map((i) => i.toJson()..['thumbnail'] = i.thumbnail.startsWith('data:') ? '' : i.thumbnail).toList();
+        final body = jsonEncode(payload);
+        if (body.length > 880000) return; // Firestore rule caps backupPayload at 900k
+        tx.set(ref, {
+          'name': store.userName.isEmpty ? _email.split('@').first : store.userName,
+          'email': _email,
+          'backupPayload': body,
+          'lastSeenAt': DateTime.now().millisecondsSinceEpoch,
+        }, SetOptions(merge: true));
+      });
     } catch (_) {}
+    if (merged) {
+      store.savedFromRemote();
+      _watchCollabs();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -345,6 +365,18 @@ class SyncService {
   /// Why the last shared-folder upload failed (null when it worked).
   String? lastShareError;
 
+  String _collabPayload(Folder f, Set<String> del, List<Map<String, dynamic>> collabs, Set<String> known) {
+    final its = store.inFolder(f.name).where((i) => !del.contains(i.id)).map((i) => i.toJson()..['folder'] = f.name).toList();
+    known.addAll(its.map((e) => '${e['id']}'));
+    _knownIds[f.collabId] = known;
+    return jsonEncode({
+      'folder': {'name': f.name, 'kind': 'folder', 'icon': f.icon, 'collab': true, 'collabId': f.collabId, 'ownerEmail': f.ownerEmail, 'ownerName': f.ownerName, 'collaborators': collabs},
+      'items': its,
+      'deletedIds': del.toList(),
+      'updatedAt': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
   Future<void> _pushCollab(Folder f) async {
     lastShareError = null;
     if (_email.isEmpty || f.collabId.isEmpty || f.extra['awaitMove'] == true) return;
@@ -357,21 +389,33 @@ class SyncService {
       if (!mine) {'name': store.userName, 'email': _email},
     ], f.ownerEmail);
     f.extra['collaborators'] = collabs;
-    final its = store.inFolder(f.name).where((i) => !del.contains(i.id)).map((i) => i.toJson()..['folder'] = f.name).toList();
-    known.addAll(its.map((e) => '${e['id']}'));
-    _knownIds[f.collabId] = known;
-    final payload = jsonEncode({
-      'folder': {'name': f.name, 'kind': 'folder', 'icon': f.icon, 'collab': true, 'collabId': f.collabId, 'ownerEmail': f.ownerEmail, 'ownerName': f.ownerName, 'collaborators': collabs},
-      'items': its,
-      'deletedIds': del.toList(),
-      'updatedAt': DateTime.now().millisecondsSinceEpoch,
-    });
+    final payload = _collabPayload(f, del, collabs, known);
     if (payload.length > 880000) {
       lastShareError = 'This folder is too big to share. Move some saves out first.';
       return;
     }
     try {
-      await _db.collection('collab_folders').doc(f.collabId).set({'version': DateTime.now().millisecondsSinceEpoch, 'payload': payload});
+      // Same as the personal copy: take in what others (or the extension)
+      // added since we last looked, then write.
+      final ref = _db.collection('collab_folders').doc(f.collabId);
+      var merged = false;
+      await _db.runTransaction((tx) async {
+        final snap = await tx.get(ref);
+        final raw = snap.data()?['payload'];
+        var body = payload;
+        if (raw is String && raw.isNotEmpty) {
+          try {
+            final p = jsonDecode(raw) as Map<String, dynamic>;
+            if ((p['folder'] as Map?)?['closed'] == true) return;
+            if (_applyCollab(f, p)) {
+              merged = true;
+              body = _collabPayload(f, del, collabs, known);
+            }
+          } catch (_) {}
+        }
+        tx.set(ref, {'version': DateTime.now().millisecondsSinceEpoch, 'payload': body});
+      });
+      if (merged) store.savedFromRemote();
     } on FirebaseException catch (e) {
       lastShareError = e.code == 'permission-denied'
           ? 'Confirm your email first (check your inbox), or sign in with Google, then share again.'

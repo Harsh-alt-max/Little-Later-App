@@ -5,11 +5,17 @@ import { PROJECT } from './config.js';
 import { token } from './auth.js';
 
 const DOCS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+// Same as the app: Work, Hobby and Random always exist, every save has a folder.
 const DEFAULT_FOLDERS = [
   { name: 'Work', kind: 'work', icon: 'folder', collab: false },
-  { name: 'Love', kind: 'love', icon: 'folder', collab: false },
   { name: 'Hobby', kind: 'hobby', icon: 'folder', collab: false },
+  { name: 'Random', kind: 'random', icon: 'folder', collab: false },
 ];
+function withDefaults(folders) {
+  const out = Array.isArray(folders) ? [...folders] : [];
+  for (const d of DEFAULT_FOLDERS) if (!out.some((f) => String(f.name).toLowerCase() === d.name.toLowerCase())) out.push({ ...d });
+  return out;
+}
 
 export class CloudError extends Error {}
 
@@ -86,7 +92,7 @@ export async function load() {
   const s = await token();
   const doc = await getDoc(userPath(s.email));
   const p = parse(doc?.data?.backupPayload);
-  const folders = Array.isArray(p.folders) && p.folders.length ? p.folders : DEFAULT_FOLDERS;
+  const folders = withDefaults(p.folders);
   const deleted = new Set((p.deletedIds || []).map(String));
   const items = (p.items || []).filter((i) => !deleted.has(String(i.id)) && !i.msg);
   const name = doc?.data?.name || s.name || s.email.split('@')[0];
@@ -113,7 +119,7 @@ export async function saveLink({ url, title, thumbnail = '', note = '', folder, 
     id: newId(),
     kind: 'link',
     title: title || url,
-    folder: folder?.name || '',
+    folder: folder?.name || 'Random',
     url,
     note,
     thumbnail: thumbnail && !thumbnail.startsWith('data:') ? thumbnail : '',
@@ -131,7 +137,7 @@ export async function saveLink({ url, title, thumbnail = '', note = '', folder, 
   await update(userPath(s.email), (data) => {
     const p = parse(data?.backupPayload);
     p.items = Array.isArray(p.items) ? p.items : [];
-    p.folders = Array.isArray(p.folders) && p.folders.length ? p.folders : DEFAULT_FOLDERS;
+    p.folders = withDefaults(p.folders);
     p.deletedIds = Array.isArray(p.deletedIds) ? p.deletedIds : [];
     if (folder && !p.folders.some((f) => String(f.name).toLowerCase() === folder.name.toLowerCase())) p.folders.push(folder);
     p.items.unshift(item);

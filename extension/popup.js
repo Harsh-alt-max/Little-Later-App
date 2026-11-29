@@ -65,8 +65,9 @@ function renderFolders() {
   box.innerHTML = '';
   for (const f of state.folders) {
     const b = folderChip(f, state.folder === f);
+    // One folder is always picked (no "no folder"), like the app.
     b.onclick = () => {
-      state.folder = state.folder === f ? null : f;
+      state.folder = f;
       renderFolders();
     };
     box.append(b);
@@ -218,7 +219,7 @@ async function openSave(s) {
   const apply = (data) => {
     state.folders = data.folders;
     const keep = state.folder?.name ?? lastFolder;
-    state.folder = data.folders.find((f) => String(f.name).toLowerCase() === String(keep || '').toLowerCase()) || null;
+    state.folder = data.folders.find((f) => String(f.name).toLowerCase() === String(keep || '').toLowerCase()) || data.folders.find((f) => String(f.name).toLowerCase() === 'random') || data.folders[0] || null;
     state.items = data.items;
     renderFolders();
     renderRecent(data.items);
@@ -257,7 +258,7 @@ async function doSave() {
       reminder: state.at ? state.at.getTime() : 0,
     });
     await chrome.storage.local.set({ lastFolder: state.folder?.name || '' });
-    const where = state.folder ? `It’s in ${state.folder.name}` : 'It’s in Saved';
+    const where = `It’s in ${state.folder ? state.folder.name : 'Random'}`;
     $('done-title').textContent = 'Saved!';
     const lab = state.at ? dayLabel(state.at) : '';
     const day = lab === 'Today' ? 'today' : lab === 'Tomorrow' ? 'tomorrow' : `on ${lab}`;
@@ -267,7 +268,7 @@ async function doSave() {
   } catch (e) {
     $('save-err').textContent = e.message || 'Couldn’t save. Try again.';
     btn.disabled = false;
-    btn.textContent = 'Save for later';
+    btn.textContent = 'Save';
   }
 }
 

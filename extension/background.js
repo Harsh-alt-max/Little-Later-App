@@ -19,10 +19,10 @@ function badge(text, color) {
 
 async function lastFolder() {
   const { lastFolder: name } = await chrome.storage.local.get('lastFolder');
-  if (!name) return null;
   try {
     const { folders } = await load();
-    return folders.find((f) => String(f.name).toLowerCase() === String(name).toLowerCase()) || null;
+    const want = String(name || 'Random').toLowerCase();
+    return folders.find((f) => String(f.name).toLowerCase() === want) || folders.find((f) => String(f.name).toLowerCase() === 'random') || null;
   } catch {
     return null;
   }
@@ -44,7 +44,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       if (!link.savable) throw new Error('page');
     }
     await saveLink({ url: link.url, title: link.title, thumbnail: link.image, folder: await lastFolder() });
-    badge('✓', '#FF9F7E');
+    badge('✓', '#14203A');
   } catch {
     badge('!', '#E5484D');
   }
@@ -52,7 +52,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
 // The website signs you in with Google, then passes the session here.
 chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
-  if (!sender.url || !sender.url.startsWith(SITE)) return false;
+  if (!sender.url || !sender.url.toLowerCase().startsWith(SITE.toLowerCase())) return false;
   if (msg?.type === 'll-auth' && msg.refreshToken) {
     signInWithRefreshToken(msg.refreshToken)
       .then((s) => reply({ ok: true, email: s.email }))
