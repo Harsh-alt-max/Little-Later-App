@@ -24,7 +24,7 @@ jobs:
         working-directory: app
         run: |
           flutter pub get
-          flutter build web -t lib/demo_main.dart --release
+          flutter build web -t lib/demo_main.dart --release --pwa-strategy=none
           sed -i 's|<base href="/">|<base href="./">|' build/web/index.html
           rm -rf ../website/preview/app
           cp -r build/web ../website/preview/app

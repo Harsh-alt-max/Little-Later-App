@@ -60,12 +60,14 @@ html,body{height:100%;background:#f1f5fb radial-gradient(60% 55% at 15% 0%,#d6e5
     </div>
   </section>
   <div class="phone">
-    <iframe id="app" src="app/" title="Little Later" allow="microphone; clipboard-read; clipboard-write"></iframe>
+    <iframe id="app" src="" title="Little Later" allow="microphone; clipboard-read; clipboard-write"></iframe>
     <div class="loading" id="loading">Opening Little Later…</div>
   </div>
 </div>
 <script>
 const f = document.getElementById('app');
+// A fresh address every time, so the browser never shows an old copy.
+f.src = 'app/?v=' + Date.now();
 f.addEventListener('load', () => setTimeout(() => document.getElementById('loading').classList.add('off'), 1200));
 document.getElementById('ring').onclick = () => f.contentWindow.postMessage('ll-ring', '*');
 document.getElementById('welcome').onclick = () => { document.getElementById('loading').classList.remove('off'); f.src = 'app/?onboarding=1&t=' + Date.now(); };
