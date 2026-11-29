@@ -29,8 +29,12 @@ const _wdKeys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 /// JS getDay index (0 = Sun) → Dart weekday (7 = Sun).
 int _dw(int js) => js == 0 ? 7 : js;
 
+/// Speech writes "9 A.M" / "5 p.m.": make it "9 am" (same length, so the
+/// highlighted ranges still line up with what's on screen).
+String normAmPm(String text) => text.replaceAllMapped(RegExp(r'\b([ap])\.\s?m\b\.?', caseSensitive: false), (m) => '${m[1]}m'.padRight(m[0]!.length));
+
 NL parseNL(String text, {DateTime? now}) {
-  final src = text;
+  final src = normAmPm(text);
   final nowD = now ?? AppStore.now();
   var work = src.toLowerCase();
   final ranges = <(int, int)>[];
@@ -291,13 +295,18 @@ bool mentionsDay(String text) => _dayw.hasMatch(text);
 /// "dairy at 7 am and school at 10 pm" → 2 reminders (or one to-do list).
 /// "buy milk, eggs and bread" → a shopping list. Null for a single thing.
 Split? splitTasks(String text, {DateTime? now}) {
-  final raw = text.trim();
+  final raw = normAmPm(text.trim());
   if (raw.isEmpty || RegExp(r'https?://|www\.').hasMatch(raw)) return null;
-  final segs = raw
+  final segs0 = raw
       .split(RegExp(r'\s*(?:,|;|\band\s+then\b|\bthen\b|\band\s+also\b|\balso\b|\band\b|\baur\b|\bphir\b|\buske\s+baad\b)\s*|\s+(?:और|फिर|उसके\s+बाद)\s+', caseSensitive: false))
       .map((x) => x.trim())
       .where((x) => x.replaceFirst(_lead, '').replaceAll(RegExp(r'^(so|etc|all|on)$', caseSensitive: false), '').trim().length > 1)
       .toList();
+  // Several times in one breath ("meeting 9 am 12 pm 5 pm", "call mom 9pm
+  // gym 6am"): each time is its own reminder.
+  final split = [for (final sg in segs0) ..._byTimes(sg).map((x) => (x, _byTimes(sg).length > 1))];
+  final segs = [for (final x in split) x.$1];
+  final fromTimes = <String>{for (final x in split) if (x.$2) x.$1};
   if (segs.length < 2) return null;
   var carry = '';
   final parts = <SplitPart>[];
@@ -307,8 +316,23 @@ Split? splitTasks(String text, {DateTime? now}) {
     final timed = _timed.hasMatch(sg) || dm != null;
     final r = parseNL(timed && dm == null && carry.isNotEmpty ? '$sg $carry' : sg, now: now);
     final p = SplitPart(sg, timed, r, cleanTitle(r.found ? r.title : sg));
-    if (p.title.length > 1) parts.add(p);
+    if (p.title.length > 1 || (timed && r.date != null && fromTimes.contains(sg))) parts.add(p);
   }
+  // A bare time ("9 am") takes its name from the nearest named part.
+  for (var i = 0; i < parts.length; i++) {
+    if (parts[i].title.length > 1) continue;
+    String? near;
+    for (var d = 1; d < parts.length && near == null; d++) {
+      for (final j in [i + d, i - d]) {
+        if (j >= 0 && j < parts.length && parts[j].title.length > 1) {
+          near = parts[j].title;
+          break;
+        }
+      }
+    }
+    if (near != null) parts[i].title = near;
+  }
+  parts.removeWhere((p) => p.title.length <= 1);
   if (parts.length < 2) return null;
   // "dairy at 7 am and school at 10" → school is 10 pm, not 10 am.
   DateTime? prev;
@@ -399,4 +423,27 @@ String mergeSpeech(String acc, String seg) {
     if (same) return [...aw, ...sw.sublist(k)].join(' ');
   }
   return '$acc $seg';
+}
+
+final _timeTok = RegExp(r'\b\d{1,2}(?::\d{2})?\s?(?:am|pm|baje)\b', caseSensitive: false);
+
+/// Split one phrase at its times: "call mom 9pm buy milk 6pm" (time last) or
+/// "9pm call mom 6pm buy milk" (time first).
+List<String> _byTimes(String sg) {
+  final ms = _timeTok.allMatches(sg).toList();
+  if (ms.length < 2) return [sg];
+  final out = <String>[];
+  if (sg.substring(0, ms.first.start).trim().isEmpty) {
+    for (var i = 0; i < ms.length; i++) {
+      out.add(sg.substring(ms[i].start, i + 1 < ms.length ? ms[i + 1].start : sg.length).trim());
+    }
+  } else {
+    var st = 0;
+    for (var i = 0; i < ms.length; i++) {
+      final end = i == ms.length - 1 ? sg.length : ms[i].end;
+      out.add(sg.substring(st, end).trim());
+      st = end;
+    }
+  }
+  return out.where((x) => x.isNotEmpty).toList();
 }

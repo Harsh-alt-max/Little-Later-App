@@ -69,7 +69,14 @@ class AppStore extends ChangeNotifier {
   List<String> deletedIds = [];
   List<Note> notes = [];
 
-  static List<Folder> defaultFolders() => [Folder(name: 'Work', kind: 'work'), Folder(name: 'Love', kind: 'love'), Folder(name: 'Hobby', kind: 'hobby')];
+  static List<Folder> defaultFolders() => [Folder(name: 'Work', kind: 'work'), Folder(name: 'Hobby', kind: 'hobby'), Folder(name: 'Random', kind: 'random')];
+
+  /// Work, Hobby and Random are always there: every save goes in a folder.
+  void ensureDefaultFolders() {
+    for (final f in defaultFolders()) {
+      if (folderNamed(f.name) == null) folders.add(f..color = nextFolderColor());
+    }
+  }
 
   // Account & prefs
   bool onboarded = false;
@@ -715,6 +722,7 @@ class AppStore extends ChangeNotifier {
     items = ((j['items'] as List?) ?? []).whereType<Map>().map((m) => Item.fromJson(m.cast<String, dynamic>())).toList();
     final fs = ((j['folders'] as List?) ?? []).whereType<Map>().map((m) => Folder.fromJson(m.cast<String, dynamic>())).toList();
     if (fs.isNotEmpty) folders = fs;
+    ensureDefaultFolders();
     deletedIds = ((j['deletedIds'] as List?) ?? []).map((e) => '$e').toList();
     localUpdatedAt = (j['updatedAt'] as num?)?.toInt() ?? 0;
     if (includeAccount) {
@@ -829,7 +837,7 @@ class AppStore extends ChangeNotifier {
     int at(int dayOff, int h, int m) => DateTime(n.year, n.month, n.day + dayOff, h, m).millisecondsSinceEpoch;
     final soon = DateTime(n.year, n.month, n.day, n.hour + 2, 30);
     final later = DateTime(n.year, n.month, n.day, n.hour + 4);
-    folders = [Folder(name: 'Hobby', kind: 'hobby'), Folder(name: 'Work', kind: 'work'), Folder(name: 'Love', kind: 'love'), Folder(name: 'Goa trip', kind: 'trip', icon: 'plane')];
+    folders = [Folder(name: 'Work', kind: 'work'), Folder(name: 'Hobby', kind: 'hobby'), Folder(name: 'Random', kind: 'random'), Folder(name: 'Love', kind: 'love'), Folder(name: 'Goa trip', kind: 'trip', icon: 'plane')];
     items = [
       Item(
         id: 'd1',

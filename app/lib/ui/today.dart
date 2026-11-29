@@ -33,14 +33,11 @@ class TodayView extends StatefulWidget {
 
 class _TodayViewState extends State<TodayView> {
   final _barKey = GlobalKey();
-  bool _barHidden = false;
+  final bool _barHidden = false;
 
   Future<void> _openBar() async {
-    final box = _barKey.currentContext?.findRenderObject() as RenderBox?;
-    final rect = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
-    setState(() => _barHidden = true);
-    await openSave(context, from: rect);
-    if (mounted) setState(() => _barHidden = false);
+    // The sheet rises from the bottom over a soft scrim (smoother than morphing).
+    await openSave(context);
   }
 
   String _greeting() {
@@ -182,11 +179,15 @@ class _TodayViewState extends State<TodayView> {
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 420),
                     switchInCurve: Motion.smooth,
+                    // The next card rises from behind the one that left.
                     transitionBuilder: (c, a) => FadeTransition(
-                      opacity: a,
-                      child: SlideTransition(
-                        position: Tween(begin: const Offset(0, .06), end: Offset.zero).animate(a),
-                        child: c,
+                      opacity: CurvedAnimation(parent: a, curve: const Interval(0, .6)),
+                      child: ScaleTransition(
+                        scale: Tween(begin: .92, end: 1.0).animate(CurvedAnimation(parent: a, curve: const Cubic(.3, 1.3, .5, 1))),
+                        child: SlideTransition(
+                          position: Tween(begin: const Offset(0, .05), end: Offset.zero).animate(a),
+                          child: c,
+                        ),
                       ),
                     ),
                     child: hero == null
@@ -332,30 +333,53 @@ class _Focus extends StatefulWidget {
   State<_Focus> createState() => _FocusState();
 }
 
-class _FocusState extends State<_Focus> with SingleTickerProviderStateMixin {
+class _FocusState extends State<_Focus> with TickerProviderStateMixin {
   double _dx = 0;
   late final AnimationController _back = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
-  double _from = 0;
+  // Done / Later: the card leaves the screen, then the next one rises.
+  late final AnimationController _fly = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
+  double _from = 0, _flyFrom = 0, _flyTo = 0;
+  double _lift = 0; // Done lifts the card a little as it goes
 
   @override
   void initState() {
     super.initState();
     _back.addListener(() => setState(() => _dx = _from * (1 - Curves.easeOutBack.transform(_back.value))));
+    _fly.addListener(() {
+      final v = Curves.easeInCubic.transform(_fly.value);
+      setState(() {
+        _dx = _flyFrom + (_flyTo - _flyFrom) * v;
+        _lift = _flyTo > 0 ? -40 * v : 0;
+      });
+    });
+  }
+
+  void _flyOut(bool done) {
+    if (_fly.isAnimating) return;
+    final w = MediaQuery.sizeOf(context).width;
+    _flyFrom = _dx;
+    _flyTo = done ? w * 1.3 : -w * 1.3;
+    if (done) Haptics.medium();
+    _fly.forward(from: 0).then((_) {
+      if (!mounted) return;
+      final s = AppScope.of(context);
+      done ? markDone(s, widget.item) : markLater(s, widget.item);
+    });
   }
 
   @override
   void dispose() {
     _back.dispose();
+    _fly.dispose();
     super.dispose();
   }
 
   void _end(DragEndDetails d) {
-    final s = AppScope.of(context);
     final w = MediaQuery.sizeOf(context).width;
     if (_dx > w * .3 || d.primaryVelocity! > 900) {
-      markDone(s, widget.item, from: context);
+      _flyOut(true);
     } else if (_dx < -w * .3 || d.primaryVelocity! < -900) {
-      markLater(s, widget.item);
+      _flyOut(false);
     } else {
       _from = _dx;
       _back.forward(from: 0);
@@ -382,9 +406,9 @@ class _FocusState extends State<_Focus> with SingleTickerProviderStateMixin {
             onHorizontalDragEnd: _end,
             onTap: () => openDetail(context, it),
             child: Transform.translate(
-              offset: Offset(_dx, 0),
+              offset: Offset(_dx, _lift),
               child: Transform.rotate(
-                angle: _dx / w * .12,
+                angle: _dx / w * .16,
                 child: Stack(
                   children: [
                     Surface(
@@ -471,14 +495,14 @@ class _FocusState extends State<_Focus> with SingleTickerProviderStateMixin {
                                 // Later · Open · Done
                                 Row(
                                   children: [
-                                    Expanded(child: GhostBtn(label: 'Later', onTap: () => markLater(s, it))),
+                                    Expanded(child: GhostBtn(label: 'Later', onTap: () => _flyOut(false))),
                                     if (link) ...[const SizedBox(width: 8), RoundBtn(icon: 'ext', size: 52, label: 'Open', bg: ll.chip, onTap: () => openUrl(s, it))],
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Builder(
                                         builder: (bc) => InkBtn(
                                           label: 'Done',
-                                          onTap: () => markDone(s, it, from: bc),
+                                          onTap: () => _flyOut(true),
                                         ),
                                       ),
                                     ),
@@ -510,7 +534,10 @@ class _FocusState extends State<_Focus> with SingleTickerProviderStateMixin {
             ),
           ),
           if (widget.next != null)
-            Container(
+            // Hidden while the card flies off, so two "Next" rows never stack.
+            Opacity(
+              opacity: (1 - _fly.value * 3).clamp(0.0, 1.0),
+              child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 12),
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
               decoration: BoxDecoration(
@@ -528,6 +555,7 @@ class _FocusState extends State<_Focus> with SingleTickerProviderStateMixin {
                 ],
               ),
             ),
+            )
         ],
       ),
     );

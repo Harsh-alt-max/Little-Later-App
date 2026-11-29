@@ -78,7 +78,7 @@ class _LilCornerState extends State<LilCorner> {
                   const SizedBox(width: 8),
                   RoundBtn(icon: 'edit', size: 34, iconSize: 15, label: 'Rename', onTap: () => renameSheet(context, RenameWho.lil)),
                 ]),
-                Text('${lv.name} size · wearing ${kLilOutfits[st.outfitNow.clamp(0, 3)].toLowerCase()}', textAlign: TextAlign.center, style: t(15, FontWeight.w400, ll.ink2)),
+                Text(lv.name, textAlign: TextAlign.center, style: t(15, FontWeight.w400, ll.ink3)),
                 const SizedBox(height: 12),
                 // Streak
                 Surface(
@@ -108,12 +108,10 @@ class _LilCornerState extends State<LilCorner> {
                           ]),
                         ),
                     ]),
-                    const SizedBox(height: 14),
-                    Text('Opening the app once a day keeps the flame. Every 5 days you earn a freeze that saves a missed day.', style: t(13, FontWeight.w400, ll.ink2, h: 1.45)),
                   ]),
                 ),
                 const SizedBox(height: 20),
-                Padding(padding: const EdgeInsets.only(left: 6, bottom: 10), child: Text('Hearts', style: t(13, FontWeight.w600, ll.ink2))),
+                Padding(padding: const EdgeInsets.only(left: 6, bottom: 10), child: Text('Hearts', style: t(13.5, FontWeight.w500, ll.ink2))),
                 Surface(
                   radius: 26,
                   padding: const EdgeInsets.all(14),
@@ -154,12 +152,14 @@ class _LilCornerState extends State<LilCorner> {
                         })),
                       ],
                     ]),
-                    const SizedBox(height: 12),
-                    Text('${st.heartsReady > 0 ? 'Tap a glowing heart to collect it. ' : st.nextMile != null ? 'Keep your streak to collect hearts on day ${st.nextMile}. ' : ''}You have ${st.hearts} hearts to spend on outfits.', style: t(13, FontWeight.w400, ll.ink2, h: 1.45)),
+                    if (st.heartsReady > 0) ...[
+                      const SizedBox(height: 12),
+                      Text('Tap a glowing heart', style: t(13, FontWeight.w400, ll.ink3)),
+                    ],
                   ]),
                 ),
                 const SizedBox(height: 20),
-                Padding(padding: const EdgeInsets.only(left: 6, bottom: 10), child: Text('Growing up', style: t(13, FontWeight.w600, ll.ink2))),
+                Padding(padding: const EdgeInsets.only(left: 6, bottom: 10), child: Text('Growing up', style: t(13.5, FontWeight.w500, ll.ink2))),
                 Surface(
                   radius: 26,
                   padding: const EdgeInsets.all(18),
@@ -181,11 +181,11 @@ class _LilCornerState extends State<LilCorner> {
                       child: SizedBox(height: 8, child: Stack(children: [Container(color: ll.chip), FractionallySizedBox(widthFactor: prog, child: Container(color: ll.blue))])),
                     ),
                     const SizedBox(height: 12),
-                    Text('${next != null ? '${next.min - st.xp} points until ${next.name} size.' : 'Fully grown!'} Save something +5 · finish it +15.', style: t(13, FontWeight.w400, ll.ink2)),
+                    Text(next != null ? '${next.min - st.xp} to ${next.name}' : 'Fully grown', style: t(13, FontWeight.w400, ll.ink3)),
                   ]),
                 ),
                 const SizedBox(height: 20),
-                Padding(padding: const EdgeInsets.only(left: 6, bottom: 10), child: Text('Outfits', style: t(13, FontWeight.w600, ll.ink2))),
+                Padding(padding: const EdgeInsets.only(left: 6, bottom: 10), child: Text('Outfits', style: t(13.5, FontWeight.w500, ll.ink2))),
                 GridView.count(
                   crossAxisCount: 2,
                   shrinkWrap: true,
@@ -368,7 +368,7 @@ class _StreakMomentState extends State<StreakMoment> with SingleTickerProviderSt
                   const SizedBox(height: 8),
                   Text('Day ${r.streak}. Welcome back!', style: t(22, FontWeight.w600, ll.ink, ls: -.02)),
                   const SizedBox(height: 4),
-                  Text('Your streak counts when you open the app each day.', textAlign: TextAlign.center, style: t(15, FontWeight.w400, ll.ink2)),
+                  const SizedBox.shrink(),
                   const SizedBox(height: 14),
                   Container(
                     height: 34,

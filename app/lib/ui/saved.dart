@@ -87,9 +87,16 @@ class _SavedViewState extends State<SavedView> {
                   ]),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                child: SegTabs(options: const [('all', 'All'), ('links', 'Links'), ('todos', 'To-dos'), ('reminders', 'Reminders'), ('images', 'Images')], value: _filter, onChanged: (v) => setState(() => _filter = v)),
+              SizedBox(
+                height: 58,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                  children: [
+                    for (final (k, l) in const [('all', 'All'), ('links', 'Links'), ('todos', 'To-dos'), ('reminders', 'Reminders'), ('images', 'Images')])
+                      Padding(padding: const EdgeInsets.only(right: 6), child: PillChip(label: l, on: _filter == k, onTap: () => setState(() => _filter = k))),
+                  ],
+                ),
               ),
               ItemsView(
                 items: items,

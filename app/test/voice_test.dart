@@ -149,7 +149,7 @@ void main() {
     await shot(tester, 'midnight_9b_voice_rows');
 
     // As a to-do list.
-    await tester.tap(find.text('1 to-do list'));
+    await tester.tap(find.text('To-do list').first);
     await settle(tester, 300);
     await tester.tap(find.text('Add list'));
     await settle(tester, 1500);

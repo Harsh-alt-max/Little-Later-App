@@ -257,13 +257,10 @@ class _MenuDockState extends State<MenuDock> {
                 onTap: () => _set(false),
                 child: AnimatedOpacity(
                   opacity: _open ? 1 : 0,
-                  duration: const Duration(milliseconds: 300),
-                  child: ClipRect(
-                    child: BackdropFilter(
-                      filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                      child: ColoredBox(color: ll.dark ? const Color(0x99000000) : const Color(0x3D14203A)),
-                    ),
-                  ),
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOut,
+                  // A plain tint: a live blur repaints every frame and stutters.
+                  child: ColoredBox(color: ll.dark ? const Color(0xA6000000) : const Color(0x5214203A)),
                 ),
               ),
             ),

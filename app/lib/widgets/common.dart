@@ -298,41 +298,44 @@ class ToastView extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final on = controller.message != null;
+        // A small pill above the dock: the message, and Undo as plain text.
         return Positioned(
           left: 20,
           right: 20,
-          top: MediaQuery.paddingOf(context).top + 8,
+          bottom: MediaQuery.paddingOf(context).bottom + 118,
           child: IgnorePointer(
             ignoring: !on,
             child: AnimatedSlide(
-              offset: on ? Offset.zero : const Offset(0, -.6),
-              duration: const Duration(milliseconds: 450),
-              curve: Motion.spring,
+              offset: on ? Offset.zero : const Offset(0, .5),
+              duration: const Duration(milliseconds: 380),
+              curve: on ? const Cubic(.3, 1.3, .5, 1) : Curves.easeIn,
               child: AnimatedOpacity(
                 opacity: on ? 1 : 0,
-                duration: const Duration(milliseconds: 250),
+                duration: const Duration(milliseconds: 200),
                 child: Center(
                   child: Container(
-                    constraints: const BoxConstraints(maxWidth: 350),
-                    padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
-                    decoration: BoxDecoration(color: ll.ink, borderRadius: BorderRadius.circular(99)),
+                    constraints: const BoxConstraints(maxWidth: 340, minHeight: 46),
+                    padding: EdgeInsets.fromLTRB(18, 0, controller.undo != null ? 4 : 18, 0),
+                    decoration: BoxDecoration(
+                      color: ll.ink,
+                      borderRadius: BorderRadius.circular(99),
+                      boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -10)],
+                    ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Text(controller.message ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: t(14, FontWeight.w700, ll.onInk)),
-                          ),
+                        Flexible(
+                          child: Text(controller.message ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: t(14, FontWeight.w500, ll.onInk)),
                         ),
                         if (controller.undo != null)
                           Tap(
                             onTap: onUndo,
+                            semanticLabel: 'Undo',
                             child: Container(
-                              height: 38,
-                              padding: const EdgeInsets.symmetric(horizontal: 15),
+                              height: 46,
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
                               alignment: Alignment.center,
-                              decoration: BoxDecoration(color: ll.onInk.withValues(alpha: .14), borderRadius: BorderRadius.circular(99)),
-                              child: Text('Undo', style: t(13.5, FontWeight.w800, ll.onInk)),
+                              child: Text('Undo', style: t(14, FontWeight.w600, ll.dark ? const Color(0xFF2463AE) : const Color(0xFF9CC9FF))),
                             ),
                           ),
                       ],

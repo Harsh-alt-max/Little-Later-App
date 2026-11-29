@@ -28,18 +28,17 @@ String metaOf(Item it, {bool inFolder = false, bool by = false}) {
 }
 
 void markDone(AppScope s, Item it, {BuildContext? from}) {
-  if (from != null) sparksAt(from, n: 12);
   Haptics.medium();
   final undo = s.store.complete(it.id);
   s.app.gain(15);
-  s.toast.show(it.repeats ? 'Done · back ${fmtDay(DateTime.fromMillisecondsSinceEpoch(it.whenTs)).toLowerCase()}' : '“${shortText(it.title, 22)}” done', undo: undo);
+  s.toast.show(it.repeats ? 'Done · back ${fmtDay(DateTime.fromMillisecondsSinceEpoch(it.whenTs)).toLowerCase()}' : 'Done', undo: undo);
 }
 
 void markLater(AppScope s, Item it) {
   Haptics.light();
   final undo = s.store.snoozeToTomorrow(it.id);
   final d = DateTime.fromMillisecondsSinceEpoch(it.whenTs);
-  s.toast.show('Moved to tomorrow, ${fmtT(d)}', undo: undo);
+  s.toast.show('Tomorrow, ${fmtT(d)}', undo: undo);
 }
 
 class StepsList extends StatelessWidget {

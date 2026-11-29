@@ -21,7 +21,6 @@ class ProfileView extends StatelessWidget {
       listenable: st,
       builder: (context, _) {
         final name = st.userName.isEmpty ? 'You' : st.userName;
-        final monthDone = st.revisitedTotal;
         return ListView(
           physics: const BouncingScrollPhysics(),
           padding: EdgeInsets.fromLTRB(0, top + 18, 0, 150),
@@ -44,7 +43,7 @@ class ProfileView extends StatelessWidget {
                 child: Surface(
                   padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
                   child: Row(children: [
-                    Expanded(child: Text('Confirm your email to share and join folders. Check Spam if you can’t find it.', style: t(13, FontWeight.w400, ll.ink2, h: 1.4))),
+                    Expanded(child: Text('Confirm your email to share folders.', style: t(13, FontWeight.w400, ll.ink2, h: 1.4))),
                     const SizedBox(width: 10),
                     SizedBox(
                       width: 110,
@@ -66,7 +65,7 @@ class ProfileView extends StatelessWidget {
                 child: Surface(
                   padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
                   child: Row(children: [
-                    Expanded(child: Text('Sign in to back up, sync with your laptop, and share folders with friends.', style: t(13, FontWeight.w400, ll.ink2, h: 1.4))),
+                    Expanded(child: Text('Sign in to sync and share folders.', style: t(13, FontWeight.w400, ll.ink2, h: 1.4))),
                     const SizedBox(width: 10),
                     SizedBox(width: 96, child: AccentBtn(label: 'Sign in', height: 40, onTap: s.app.startSignIn)),
                   ]),
@@ -114,41 +113,22 @@ class ProfileView extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: Row(children: [
-                for (final (v, l) in [('${st.streak}', 'day streak'), ('$monthDone', 'done so far'), ('${st.level.n}', 'level')]) ...[
-                  if (l != 'day streak') const SizedBox(width: 8),
-                  Expanded(
-                    child: Tap(
-                      onTap: () => s.app.openLil(),
-                      child: Surface(
-                        radius: 20,
-                        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(v, style: t(22, FontWeight.w600, ll.ink)), Text(l, style: t(13, FontWeight.w400, ll.ink2))]),
-                      ),
-                    ),
-                  ),
-                ],
-              ]),
-            ),
-            Padding(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
               child: SegTabs(options: const [('light', 'Light'), ('dark', 'Dark')], value: st.darkTheme ? 'dark' : 'light', onChanged: (v) => st.setTheme(v == 'dark')),
             ),
             Group(children: [
-              SetRow(icon: 'music', title: 'Reminder sound', sub: '${const ['Lil hello', 'Pop pop', 'Soft chime'][st.tone]} · plays 3 times', trailingText: 'Change', onTap: () => toneSheet(context)),
-              SetRow(icon: 'vibe', title: 'Strong vibration', sub: 'A 2 second buzz', trailing: Toggle(on: st.strongVibe, onTap: () => st.setPrefs(vibe: !st.strongVibe)), onTap: () => st.setPrefs(vibe: !st.strongVibe)),
-              SetRow(icon: 'quiet', title: 'Quiet hours', sub: st.quietOn ? quietLabel(st) : 'Off', trailing: Toggle(on: st.quietOn, onTap: () => st.setQuiet(on: !st.quietOn)), onTap: () => quietSheet(context)),
+              SetRow(icon: 'music', title: 'Reminder sound', trailingText: const ['Lil hello', 'Pop pop', 'Soft chime'][st.tone], onTap: () => toneSheet(context)),
+              SetRow(icon: 'vibe', title: 'Strong vibration', trailing: Toggle(on: st.strongVibe, onTap: () => st.setPrefs(vibe: !st.strongVibe)), onTap: () => st.setPrefs(vibe: !st.strongVibe)),
+              SetRow(icon: 'quiet', title: 'Quiet hours', sub: st.quietOn ? quietLabel(st) : null, trailing: Toggle(on: st.quietOn, onTap: () => st.setQuiet(on: !st.quietOn)), onTap: () => quietSheet(context)),
             ]),
             Group(children: [
-              SetRow(icon: 'chrome', title: 'Chrome extension', sub: 'Save from your laptop', trailingText: 'Get it', onTap: () => launchUrl(Uri.parse(siteUrl), mode: LaunchMode.externalApplication)),
+              SetRow(icon: 'chrome', title: 'Chrome extension', onTap: () => launchUrl(Uri.parse(siteUrl), mode: LaunchMode.externalApplication)),
               SetRow(
                 icon: 'mail',
                 title: 'Send feedback',
-                sub: 'Early access: tell us what to fix or add',
                 onTap: () => launchUrl(Uri(scheme: 'mailto', path: 'harshksingh100@gmail.com', query: 'subject=${Uri.encodeComponent('Little Later feedback')}'), mode: LaunchMode.externalApplication),
               ),
-              SetRow(icon: 'link', title: 'Save from other apps', sub: 'Share from Instagram, YouTube… → Little Later', onTap: () => s.toast.show('In any app, tap Share → Little Later')),
+              SetRow(icon: 'link', title: 'Save from other apps', onTap: () => s.toast.show('In any app, tap Share → Little Later')),
             ]),
             Group(children: [
               if (st.signedIn)

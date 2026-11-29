@@ -93,7 +93,7 @@ String addDrafts(AppScope s, List<Draft> rows, {required String mode, required S
 
 /// The rows, with reminders / to-do list tabs and a "+" row at the end.
 class DraftList extends StatelessWidget {
-  const DraftList({super.key, required this.rows, required this.mode, required this.listTitle, required this.onMode, required this.onEdit, required this.onAdd, required this.onRename, this.onKind});
+  const DraftList({super.key, required this.rows, required this.mode, required this.listTitle, required this.onMode, required this.onEdit, required this.onAdd, required this.onRename, this.onKind, this.showMode = true});
   final List<Draft> rows;
   final String mode, listTitle;
   final ValueChanged<String> onMode;
@@ -101,6 +101,9 @@ class DraftList extends StatelessWidget {
 
   /// Switch one row between reminder and to-do.
   final ValueChanged<int>? onKind;
+
+  /// The voice sheet shows the Reminders / To-do list switch in its header.
+  final bool showMode;
   final VoidCallback onAdd, onRename;
 
   @override
@@ -141,10 +144,8 @@ class DraftList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (n > 0) ...[
-          SegTabs(options: [('reminders', n == 1 ? 'Separate' : '$n separate'), ('list', '1 to-do list')], value: mode, onChanged: onMode, height: 38),
-          if (!list && onKind != null)
-            Padding(padding: const EdgeInsets.fromLTRB(4, 6, 4, 2), child: Text('Tap Reminder or To-do on a row to switch it.', style: t(12.5, FontWeight.w400, ll.ink3))),
+        if (n > 0 && showMode) ...[
+          SegTabs(options: const [('reminders', 'Reminders'), ('list', 'To-do list')], value: mode, onChanged: onMode, height: 38),
           const SizedBox(height: 4),
         ],
         if (list && n > 0)

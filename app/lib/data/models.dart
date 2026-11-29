@@ -159,7 +159,7 @@ class Folder {
 
   /// Icon key for the v7 sprite. v1.2 folders carry a `kind` (work/love/hobby).
   String get iconKey {
-    const byKind = {'work': 'bag', 'love': 'heart', 'hobby': 'spark', 'trip': 'plane'};
+    const byKind = {'work': 'bag', 'love': 'heart', 'hobby': 'spark', 'trip': 'plane', 'random': 'cup'};
     if (icon != 'folder' && icon.isNotEmpty) return icon;
     return byKind[kind] ?? 'folder';
   }

@@ -334,11 +334,12 @@ class SetRow extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: t(15, FontWeight.w500, ll.ink)),
-              if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: t(13, FontWeight.w400, ll.ink2))),
+              if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: t(13, FontWeight.w400, ll.ink3))),
             ]),
           ),
-          if (trailingText != null) Mono(trailingText!),
+          if (trailingText != null) Text(trailingText!, style: t(14, FontWeight.w400, ll.ink3)),
           ?trailing,
+          if (trailing == null && onTap != null) Padding(padding: const EdgeInsets.only(left: 6), child: LLIcon('chev', size: 15, color: ll.ink3)),
         ]),
       ),
     );
@@ -565,6 +566,11 @@ class ViewSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final ll = LL.of(context);
     final st = AppScope.of(context).store;
+    // Listens itself: a const widget is not rebuilt by its parent.
+    return ListenableBuilder(listenable: st, builder: (context, _) => _build(ll, st));
+  }
+
+  Widget _build(LL ll, AppStore st) {
     Widget vb(String v, String icon, String label) => Tap(
           onTap: () => st.setPrefs(view: v),
           semanticLabel: label,

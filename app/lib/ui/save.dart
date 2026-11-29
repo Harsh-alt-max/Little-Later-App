@@ -133,8 +133,8 @@ Future<void> openSave(BuildContext context, {String text = '', String folder = '
   await Navigator.of(context).push(PageRouteBuilder(
     opaque: false,
     barrierDismissible: false,
-    transitionDuration: Duration(milliseconds: from != null ? 1 : 380),
-    reverseTransitionDuration: Duration(milliseconds: from != null ? 1 : 260),
+    transitionDuration: Duration(milliseconds: from != null ? 1 : 460),
+    reverseTransitionDuration: Duration(milliseconds: from != null ? 1 : 340),
     pageBuilder: (ctx, a, _) => scope.wrap(Theme(data: Theme.of(context), child: _SaveRoute(text: text, folder: folder, mode: mode, from: from, ll: ll, anim: a))),
   ));
   onClosed?.call();
@@ -216,7 +216,7 @@ class _SaveRouteState extends State<_SaveRoute> with SingleTickerProviderStateMi
       onClose: close,
       fade: _morph ? CurvedAnimation(parent: _m, curve: const Interval(.35, 1, curve: Curves.easeOut)) : null,
     );
-    final barrier = _morph ? _m : CurvedAnimation(parent: widget.anim, curve: Curves.easeOut);
+    final barrier = _morph ? _m : CurvedAnimation(parent: widget.anim, curve: Curves.easeOut, reverseCurve: Curves.easeIn);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (did, _) {
@@ -226,7 +226,7 @@ class _SaveRouteState extends State<_SaveRoute> with SingleTickerProviderStateMi
         Positioned.fill(
           child: GestureDetector(
             onTap: close,
-            child: FadeTransition(opacity: barrier, child: Container(color: Colors.black.withValues(alpha: ll.dark ? .5 : .28))),
+            child: FadeTransition(opacity: barrier, child: Container(color: ll.dark ? const Color(0x99000000) : const Color(0x4714203A))),
           ),
         ),
         Positioned(
@@ -238,7 +238,7 @@ class _SaveRouteState extends State<_SaveRoute> with SingleTickerProviderStateMi
               child: sheet,
               builder: (context, child) {
                 if (!_morph) {
-                  final a = CurvedAnimation(parent: widget.anim, curve: Motion.smooth);
+                  final a = CurvedAnimation(parent: widget.anim, curve: const Cubic(.2, .9, .25, 1), reverseCurve: Curves.easeInCubic);
                   return SlideTransition(position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(a), child: child);
                 }
                 if (_sheet == null || _field == null) return Opacity(opacity: 0, child: child);
@@ -310,11 +310,11 @@ class SaveBodyState extends State<SaveBody> {
   final _urlFocus = FocusNode(), _titleFocus = FocusNode();
   LinkInfo? _info;
   bool _loading = false;
-  late String _folder = widget.folder;
-  int _tile = 0;
+  // Every save lives in a folder; Random when nothing else fits.
+  late String _folder = widget.folder.isNotEmpty ? widget.folder : 'Random';
+  int _tile = 1; // Tonight
   DateTime? _override; // a time the person picked for the chosen tile
   NL? _sayWhen; // a time typed after a pasted link
-  bool _remind = true; // to-dos can be saved without a reminder
   List<int> _repeat = [];
   // A time picked for a day that was typed ("15 aug school task"), kept only
   // while the text stays the same.
@@ -429,31 +429,14 @@ class SaveBodyState extends State<SaveBody> {
       return DateTime(n.year, n.month, n.day + (add == 0 && n.hour >= 10 ? 7 : add), 10);
     }
 
-    const pick = _Tile('Pick', 'Date & time', _none);
-    switch (_mode) {
-      case Mode.link:
-        return [
-          _Tile('Tonight', '7:30 pm', () => tonight(19, 30)),
-          _Tile('Tomorrow', '9:00 am', () => at(1, 9)),
-          _Tile('Weekend', 'Sat 10 am', weekend),
-          pick,
-          const _Tile('None', 'No reminder', _none),
-        ];
-      case Mode.reminder:
-        return [
-          _Tile('In 1 hour', fmtT(n.add(const Duration(hours: 1))), () => n.add(const Duration(hours: 1))),
-          _Tile('Tonight', '9:00 pm', () => tonight(21, 0)),
-          _Tile('Tomorrow', '9:00 am', () => at(1, 9)),
-          pick,
-        ];
-      case Mode.todo:
-        return [
-          _Tile('Today', '8:00 pm', () => tonight(20, 0)),
-          _Tile('Tomorrow', '9:00 am', () => at(1, 9)),
-          pick,
-          const _Tile('No date', 'Anytime', _none),
-        ];
-    }
+    return [
+      _Tile('In 1 hour', fmtT(n.add(const Duration(hours: 1))), () => n.add(const Duration(hours: 1))),
+      _Tile('Tonight', '9:00 pm', () => tonight(21, 0)),
+      _Tile('Tomorrow', '9:00 am', () => at(1, 9)),
+      _Tile('Weekend', 'Sat 10 am', weekend),
+      const _Tile('Pick', 'Date & time', _none),
+      const _Tile('None', 'No reminder', _none),
+    ];
   }
 
   static DateTime? _none() => null;
@@ -542,17 +525,17 @@ class SaveBodyState extends State<SaveBody> {
         if (when == null) return;
       }
       if (r.repeat.isNotEmpty) repeat = r.repeat;
-      it = newItem(_mode == Mode.todo ? ItemKind.todoList : ItemKind.reminder, title, folder: _folder, when: when, repeat: repeat);
+      it = newItem(_mode == Mode.todo ? ItemKind.todoList : ItemKind.reminder, title, folder: _folder, when: when, repeat: repeat, note: _note.text.trim());
       if (_mode == Mode.todo) {
         it.tasks = [for (final x in _steps) TodoTask(id: newId(), text: x)];
         if (_step.text.trim().isNotEmpty) it.tasks.add(TodoTask(id: newId(), text: _step.text.trim()));
-        if (!_remind && when != null) it.extra['noAlert'] = true;
       }
       if (_photo != null) {
         it.thumbnail = Uri.file(_photo!).toString();
         it.extra['photo'] = true;
       }
     }
+    if (st.folderNamed(_folder) == null) _folder = st.folders.isNotEmpty ? st.folders.first.name : '';
     _saving = true;
     st.addItem(it);
     if (it.kind == ItemKind.link) st.markLinkSaved(it);
@@ -607,7 +590,6 @@ class SaveBodyState extends State<SaveBody> {
         ]),
       );
 
-  Widget _fade(Widget w) => widget.fade == null ? w : FadeTransition(opacity: widget.fade!, child: w);
 
   @override
   Widget build(BuildContext context) {
@@ -619,10 +601,10 @@ class SaveBodyState extends State<SaveBody> {
     final tiles = _tiles();
     final canSave = _mode == Mode.link ? _info != null : text.trim().isNotEmpty;
     final saveLabel = plan?.link != null
-        ? 'Set time'
+        ? 'Save'
         : plan?.split != null
             ? ((_splitMode ?? plan!.split!.def) == 'list' ? 'Add list' : 'Add ${plan!.split!.parts.length}')
-            : switch (_mode) { Mode.link => 'Save for later', Mode.reminder => 'Set reminder', Mode.todo => 'Add to-do' };
+            : switch (_mode) { Mode.link => 'Save', Mode.reminder => 'Set reminder', Mode.todo => 'Add to-do' };
     final group = _folder.isEmpty ? null : st.folderNamed(_folder);
 
     Widget field() {
@@ -713,18 +695,210 @@ class SaveBodyState extends State<SaveBody> {
               textCapitalization: TextCapitalization.sentences,
               style: t(15, FontWeight.w500, ll.ink, h: 1.4),
               decoration: InputDecoration.collapsed(
-                hintText: _mode == Mode.todo ? 'What needs doing? “pack bags friday 8pm”' : 'Remind me to… “call mom 9pm tomorrow”',
-                hintStyle: t(15, FontWeight.w500, ll.ink3),
+                hintText: _mode == Mode.todo ? 'What needs doing? “school task 15 aug”' : 'Remind me to… “call mom 9pm tomorrow”',
+                hintStyle: t(15, FontWeight.w400, ll.ink3),
               ),
             ),
+          ),
+          Tap(
+            onTap: _pickPhoto,
+            semanticLabel: _photo == null ? 'Add a photo' : 'Change photo',
+            child: Padding(padding: const EdgeInsets.all(10), child: LLIcon('photo', size: 19, color: _photo == null ? ll.ink3 : ll.ink)),
           ),
         ]),
       );
     }
 
+    // One layout and one height for Link, Reminder and To-do. Only the
+    // middle scrolls, so switching tabs never makes the sheet jump.
+    final mq = MediaQuery.of(context);
+    final midH = (mq.size.height - mq.viewInsets.bottom - mq.padding.top - 330).clamp(170.0, 400.0);
+    final locked = nlFound || (_mode == Mode.link && _sayWhen != null);
+    final when = locked ? (nlFound ? _typedWhen(plan.nl, text) : _sayWhen!.date) : _chosen();
+    final typed = locked && nlFound;
+    final needTime = typed && !plan.nl.timeSet && !(_nlPick != null && _nlPickFor == text);
+    final passed = typed && plan.nl.passed && !(_nlPick != null && _nlPickFor == text);
+    final split = plan?.split != null;
+    final folders = [for (final f in st.folders) f.name];
+    const tileW = 94.0;
+
+    Widget tilesRow() => IgnorePointer(
+          ignoring: locked,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: locked ? .35 : 1,
+            child: SizedBox(
+              height: 58,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: tiles.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 6),
+                itemBuilder: (_, i) {
+                  final sel = _tile == i;
+                  final isPick = tiles[i].label == 'Pick';
+                  final sub = isPick && sel && _override != null ? '${fmtDay(_override!)} ${fmtT(_override!)}' : sel && _override != null && !isPick ? fmtT(_override!) : tiles[i].sub;
+                  return Tap(
+                    onTap: () async {
+                      Haptics.tick();
+                      if (isPick) {
+                        setState(() => _tile = i);
+                        await _pickDate();
+                        return;
+                      }
+                      setState(() {
+                        if (_tile != i) _override = null;
+                        _tile = i;
+                      });
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: tileW,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(color: sel ? ll.ink : ll.chip, borderRadius: BorderRadius.circular(16)),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(tiles[i].label, maxLines: 1, overflow: TextOverflow.ellipsis, style: t(13, FontWeight.w600, sel ? ll.onInk : ll.ink)),
+                        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: t(11.5, FontWeight.w400, sel ? ll.onInk.withValues(alpha: .7) : ll.ink3)),
+                      ]),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+
+    Widget timeRow(DateTime w) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Tap(
+            scale: .98,
+            onTap: typed ? () => _pickTypedTime(plan.nl, text) : (locked ? null : _pickTimeOnly),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.only(left: 14, right: 6, top: 6, bottom: 6),
+              decoration: BoxDecoration(color: ll.chip, borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                LLIcon('clock', size: 17, color: ll.ink3),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(needTime ? fmtDay(w) : '${fmtDay(w)}, ${fmtT(w)}', style: t(15, FontWeight.w500, ll.ink)),
+                    if (passed) Text('Today’s time has passed', style: t(12.5, FontWeight.w400, ll.ink3)),
+                  ]),
+                ),
+                if (!locked || typed)
+                  Container(
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: needTime ? ll.ink : ll.surface, borderRadius: BorderRadius.circular(99)),
+                    child: Text(needTime ? 'Pick time' : 'Change', style: t(13, FontWeight.w500, needTime ? ll.onInk : ll.ink2)),
+                  ),
+              ]),
+            ),
+          ),
+        );
+
+    Widget repeatRow() {
+      final off = when == null;
+      return IgnorePointer(
+        ignoring: off,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 200),
+          opacity: off ? .35 : 1,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SheetLabel('Repeat'),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              PillChip(label: 'Once', on: _repeat.isEmpty && !_pickDays, onTap: () => setState(() => [_repeat = [], _pickDays = false])),
+              PillChip(label: 'Every day', on: _repeat.length == 7, onTap: () => setState(() => [_repeat = [1, 2, 3, 4, 5, 6, 7], _pickDays = false])),
+              PillChip(label: 'Mon–Fri', on: !_pickDays && _repeat.length == 5, onTap: () => setState(() => [_repeat = [1, 2, 3, 4, 5], _pickDays = false])),
+              PillChip(label: 'Pick days', on: _pickDays, onTap: () => setState(() => [_pickDays = true, if (_repeat.isEmpty || _repeat.length == 7) _repeat = [AppStore.now().weekday]])),
+            ]),
+            if (_pickDays)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(children: [
+                  for (var i = 1; i <= 7; i++) ...[
+                    if (i > 1) const SizedBox(width: 6),
+                    Expanded(
+                      child: Tap(
+                        onTap: () => setState(() {
+                          final n = [..._repeat];
+                          n.contains(i) ? n.remove(i) : n.add(i);
+                          if (n.isNotEmpty) _repeat = n..sort();
+                        }),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(shape: BoxShape.circle, color: _repeat.contains(i) ? ll.ink : ll.chip),
+                          child: Text('MTWTFSS'[i - 1], style: t(13, FontWeight.w600, _repeat.contains(i) ? ll.onInk : ll.ink2)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ]),
+              ),
+          ]),
+        ),
+      );
+    }
+
+    final middle = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (_mode == Mode.todo) _stepsWidget(ll),
+      if (plan != null && (split || plan.link != null)) Padding(padding: const EdgeInsets.only(top: 8), child: PlanPreview(plan: plan, mode: _splitMode, onMode: (m) => setState(() => _splitMode = m))),
+      if (_photo != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Stack(children: [
+            ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.file(File(_photo!), height: 120, width: double.infinity, fit: BoxFit.cover)),
+            Positioned(top: 8, right: 8, child: RoundBtn(icon: 'x', size: 34, iconSize: 16, onTap: () => setState(() => _photo = null))),
+          ]),
+        ),
+      if (!split) ...[
+        const SheetLabel('Bring it back'),
+        tilesRow(),
+        if (when != null) timeRow(when),
+        repeatRow(),
+      ],
+      const SheetLabel('Folder'),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final n in folders)
+          PillChip(
+            label: n,
+            icon: st.folderNamed(n)?.collab == true ? 'users' : null,
+            on: _folder.toLowerCase() == n.toLowerCase(),
+            onTap: () => setState(() => _folder = n),
+          ),
+        PillChip(
+          label: 'New',
+          icon: 'plus',
+          onTap: () async {
+            final f = await newFolderSheet(context);
+            if (f != null && mounted) setState(() => _folder = f.name);
+          },
+        ),
+      ]),
+      if (group != null && group.collab)
+        Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 0), child: Text('${group.name} gets it too', style: t(13, FontWeight.w400, ll.ink3))),
+      Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(color: ll.chip, borderRadius: BorderRadius.circular(16)),
+          child: Row(children: [
+            LLIcon('note', size: 16, color: ll.ink3),
+            const SizedBox(width: 10),
+            Expanded(child: TextField(controller: _note, style: t(15, FontWeight.w400, ll.ink), decoration: InputDecoration.collapsed(hintText: 'Note', hintStyle: t(15, FontWeight.w400, ll.ink3)))),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 8),
+    ]);
+
     final body = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (!widget.shared)
-        _fade(Padding(
+        Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: SegTabs(
             options: const [('link', 'Link'), ('reminder', 'Reminder'), ('todo', 'To-do')],
@@ -732,202 +906,20 @@ class SaveBodyState extends State<SaveBody> {
             onChanged: (m) => setState(() {
               final carry = _mode == Mode.link ? _url.text : _title.text;
               _mode = Mode.values.byName(m);
-              _tile = 0;
+              _tile = 1;
+              _override = null;
               if (_mode != Mode.link && _title.text.isEmpty && carry.isNotEmpty && extractUrl(carry) == null) _title.text = carry;
             }),
           ),
-        )),
-      field(),
-      if (_mode == Mode.todo) _stepsWidget(ll),
-      if (plan != null)
-        _fade(Padding(padding: const EdgeInsets.only(top: 8), child: PlanPreview(plan: plan, mode: _splitMode, onMode: (m) => setState(() => _splitMode = m)))),
-      if (_mode != Mode.link && plan?.split == null)
-        _fade(Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Wrap(spacing: 8, children: [
-            PillChip(label: _photo == null ? 'Add photo' : 'Change photo', icon: 'photo', onTap: _pickPhoto, height: 34),
-          ]),
-        )),
-      if (_photo != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Stack(children: [
-            ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.file(File(_photo!), height: 140, width: double.infinity, fit: BoxFit.cover)),
-            Positioned(top: 8, right: 8, child: RoundBtn(icon: 'x', size: 34, iconSize: 16, onTap: () => setState(() => _photo = null))),
-          ]),
         ),
-      _fade(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SheetLabel(_mode == Mode.link ? 'Folder' : 'Folder · optional, tap again to remove'),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final f in st.folders)
-            PillChip(
-              label: f.name,
-              icon: f.collab ? 'users' : null,
-              on: _folder.toLowerCase() == f.name.toLowerCase(),
-              onTap: () => setState(() => _folder = _folder.toLowerCase() == f.name.toLowerCase() ? '' : f.name),
-            ),
-          PillChip(
-            label: 'New',
-            icon: 'plus',
-            onTap: () async {
-              final f = await newFolderSheet(context);
-              if (f != null && mounted) setState(() => _folder = f.name);
-            },
-          ),
-        ]),
-        if (group != null && group.collab && _mode != Mode.link)
-          Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 0), child: Text('Everyone in ${group.name} gets this reminder. It only shows inside the group.', style: t(13, FontWeight.w400, ll.ink2))),
-        // Several things typed at once: each row has its own time above.
-        if (plan?.split == null) ...[
-        SheetLabel(_mode == Mode.todo ? 'When' : _mode == Mode.link ? 'Bring it back' : 'When${nlFound ? ' · set from what you typed' : ''}'),
-        Builder(builder: (_) {
-          final locked = nlFound || (_mode == Mode.link && _sayWhen != null);
-          final when = locked ? (nlFound ? _typedWhen(plan.nl, text) : _sayWhen!.date) : _chosen();
-          final typed = locked && nlFound;
-          final needTime = typed && !plan.nl.timeSet && !(_nlPick != null && _nlPickFor == text);
-          final passed = typed && plan.nl.passed && !(_nlPick != null && _nlPickFor == text);
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            IgnorePointer(
-              ignoring: locked,
-              child: Opacity(
-                opacity: locked ? .35 : 1,
-                child: SizedBox(
-                  height: 58,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: tiles.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 6),
-                    itemBuilder: (_, i) {
-                      final sel = _tile == i;
-                      final isPick = tiles[i].label == 'Pick';
-                      final sub = isPick && sel && _override != null ? '${fmtDay(_override!)} ${fmtT(_override!)}' : sel && _override != null && !isPick ? fmtT(_override!) : tiles[i].sub;
-                      return Tap(
-                        onTap: () async {
-                          Haptics.tick();
-                          if (isPick) {
-                            setState(() => _tile = i);
-                            await _pickDate();
-                            return;
-                          }
-                          setState(() {
-                            if (_tile != i) _override = null;
-                            _tile = i;
-                          });
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          width: tiles.length > 4 ? 96 : (MediaQuery.sizeOf(context).width - 32 - 32 - 18) / 4,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          decoration: BoxDecoration(color: ll.dark ? ll.surface : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: sel ? ll.ink : Colors.transparent, width: 1.5)),
-                          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(tiles[i].label, maxLines: 1, overflow: TextOverflow.ellipsis, style: t(13, FontWeight.w600, ll.ink)),
-                            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: t(11, FontWeight.w400, sel ? ll.blueInk : ll.ink2)),
-                          ]),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
-            // The exact time, with a clock to change it (also for a typed time).
-            if (when != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Tap(
-                  scale: .98,
-                  onTap: typed ? () => _pickTypedTime(plan.nl, text) : (locked ? null : _pickTimeOnly),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    padding: const EdgeInsets.only(left: 14, right: 6, top: 6, bottom: 6),
-                    decoration: BoxDecoration(color: ll.chip, borderRadius: BorderRadius.circular(16)),
-                    child: Row(children: [
-                      LLIcon('clock', size: 17, color: ll.ink2),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                          Text(needTime ? '${fmtDay(when)} · pick a time' : '${fmtDay(when)}, ${fmtT(when)}', style: t(15, FontWeight.w500, ll.ink)),
-                          if (passed)
-                            Text('Today’s ${fmtT(when)} has passed, so it’s tomorrow', style: t(12.5, FontWeight.w400, ll.ink3))
-                          else if (typed && !needTime)
-                            Text('From what you typed', style: t(12.5, FontWeight.w400, ll.ink3)),
-                        ]),
-                      ),
-                      if (!locked || typed)
-                        Container(
-                          height: 36,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(color: needTime ? ll.ink : ll.surface, borderRadius: BorderRadius.circular(99)),
-                          child: Text(needTime ? 'Pick time' : 'Change time', style: t(13, FontWeight.w500, needTime ? ll.onInk : ll.ink)),
-                        ),
-                    ]),
-                  ),
-                ),
-              ),
-            if (_mode == Mode.todo && when != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Surface(child: SetRow(icon: 'bell', title: 'Remind me', sub: _remind ? 'You get a notification at this time' : 'Just keep it on this day, no notification', trailing: Toggle(on: _remind, onTap: () => setState(() => _remind = !_remind)), onTap: () => setState(() => _remind = !_remind))),
-              ),
-          ]);
-        }),
-        ],
-        if (_mode != Mode.link && plan?.split == null) ...[
-          const SheetLabel('Repeat'),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            PillChip(label: 'Once', on: _repeat.isEmpty && !_pickDays, onTap: () => setState(() => [_repeat = [], _pickDays = false])),
-            PillChip(label: 'Every day', icon: 'repeat', on: _repeat.length == 7, onTap: () => setState(() => [_repeat = [1, 2, 3, 4, 5, 6, 7], _pickDays = false])),
-            PillChip(label: 'Mon–Fri', on: !_pickDays && _repeat.length == 5, onTap: () => setState(() => [_repeat = [1, 2, 3, 4, 5], _pickDays = false])),
-            PillChip(label: 'Pick days', on: _pickDays, onTap: () => setState(() => [_pickDays = true, if (_repeat.isEmpty || _repeat.length == 7) _repeat = [AppStore.now().weekday]])),
-          ]),
-          if (_pickDays)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Row(children: [
-                for (var i = 1; i <= 7; i++) ...[
-                  if (i > 1) const SizedBox(width: 6),
-                  Expanded(
-                    child: Tap(
-                      onTap: () => setState(() {
-                        final n = [..._repeat];
-                        n.contains(i) ? n.remove(i) : n.add(i);
-                        if (n.isNotEmpty) _repeat = n..sort();
-                      }),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: _repeat.contains(i) ? ll.ink : ll.chip),
-                        child: Text('MTWTFSS'[i - 1], style: t(13, FontWeight.w600, _repeat.contains(i) ? ll.onInk : ll.ink2)),
-                      ),
-                    ),
-                  ),
-                ],
-              ]),
-            ),
-        ],
-        if (_mode == Mode.link)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Container(
-              height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(color: ll.dark ? ll.surface : Colors.white, borderRadius: BorderRadius.circular(16)),
-              child: Row(children: [
-                Opacity(opacity: .5, child: LLIcon('note', size: 16, color: ll.ink)),
-                const SizedBox(width: 10),
-                Expanded(child: TextField(controller: _note, style: t(15, FontWeight.w400, ll.ink), decoration: InputDecoration.collapsed(hintText: 'Add a note (optional)', hintStyle: t(15, FontWeight.w400, ll.ink3)))),
-              ]),
-            ),
-          ),
-        const SizedBox(height: 18),
-        Row(children: [
-          GhostBtn(label: 'Cancel', onTap: widget.onClose),
-          const SizedBox(width: 8),
-          Expanded(child: AccentBtn(label: saveLabel, enabled: canSave, onTap: _save)),
-        ]),
-      ])),
+      field(),
+      SizedBox(height: midH, child: SingleChildScrollView(child: middle)),
+      const SizedBox(height: 10),
+      Row(children: [
+        GhostBtn(label: 'Cancel', onTap: widget.onClose),
+        const SizedBox(width: 8),
+        Expanded(child: AccentBtn(label: saveLabel, enabled: canSave, onTap: _save)),
+      ]),
     ]);
 
     return SheetFrame(child: body);

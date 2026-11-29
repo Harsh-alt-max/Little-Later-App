@@ -338,6 +338,11 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
       children: [
         Row(
           children: [
+            // What you're speaking for, choosable while the mic is on.
+            SizedBox(
+              width: 210,
+              child: SegTabs(options: const [('reminders', 'Reminders'), ('list', 'To-do list')], value: _modeNow, onChanged: (m) => setState(() => _mode = m), height: 36),
+            ),
             const Spacer(),
             Tap(
               onTap: _switchLang,
@@ -439,7 +444,7 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
                 else if (rows.isNotEmpty || _phase != _Phase.listening && _phase != _Phase.starting)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
-                    child: DraftList(rows: rows, mode: mode, listTitle: _titleNow, onMode: (m) => setState(() => _mode = m), onEdit: _editRow, onAdd: _addRow, onRename: _renameList, onKind: _toggleKind),
+                    child: DraftList(rows: rows, mode: mode, listTitle: _titleNow, onMode: (m) => setState(() => _mode = m), onEdit: _editRow, onAdd: _addRow, onRename: _renameList, onKind: _toggleKind, showMode: false),
                   ),
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
