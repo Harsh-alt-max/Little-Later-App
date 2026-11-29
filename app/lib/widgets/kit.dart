@@ -79,10 +79,10 @@ class BigButton extends StatelessWidget {
         child: Container(
           height: height,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99), boxShadow: enabled && !dark ? ll.blueGlow(.35, 30, 14) : null),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99), boxShadow: null),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[icon!, const SizedBox(width: 10)],
-            Text(label, style: t(16.5, FontWeight.w800, fg)),
+            Text(label, style: t(16, FontWeight.w600, fg)),
             if (xp != null) ...[
               const SizedBox(width: 10),
               Container(

@@ -29,9 +29,9 @@ class _OnboardingState extends State<Onboarding> {
   bool _guestOpen = false;
 
   static const _copy = [
-    ('Save it now.\nGet back to it later.', 'Links, reminders and to-dos from any app, brought back right when you need them.'),
-    ('Share from\nany app', 'Tap Share, pick Little Later. It lands in the right folder.'),
-    ('Meet your\nlittle buddy', 'Give it a name. It lives with you, grows when you come back each day, and cheers you on.'),
+    ('Save it now.\nGet back to it later.', 'Links, reminders and to-dos, back when you need them.'),
+    ('Share from\nany app.', 'Tap Share, then Little Later.'),
+    ('Meet your\nlittle buddy.', 'It grows as you come back each day.'),
   ];
 
   @override
@@ -110,8 +110,8 @@ class _OnboardingState extends State<Onboarding> {
                         height: 38,
                         padding: const EdgeInsets.symmetric(horizontal: 15),
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: ll.surface, borderRadius: BorderRadius.circular(99)),
-                        child: Text('Skip', style: t(13.5, FontWeight.w800, ll.ink2)),
+                        decoration: BoxDecoration(color: ll.surface, borderRadius: BorderRadius.circular(99), border: Border.all(color: ll.line)),
+                        child: Text('Skip', style: t(13.5, FontWeight.w500, ll.ink3)),
                       ),
                     ),
                   ),
@@ -126,11 +126,18 @@ class _OnboardingState extends State<Onboarding> {
                   duration: const Duration(milliseconds: 300),
                   transitionBuilder: (c, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0, .1), end: Offset.zero).animate(a), child: c)),
                   child: Column(key: ValueKey(_step), children: [
-                    Text(_copy[_step].$1, textAlign: TextAlign.center, style: t(30, FontWeight.w800, ll.ink, ls: -.03, h: 1.12)),
+                    // Second line quieter, like "3 things waiting" on Home.
+                    Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: '${_copy[_step].$1.split('\n').first}\n', style: t(32, FontWeight.w600, ll.ink, ls: -.035, h: 1.12)),
+                        TextSpan(text: _copy[_step].$1.split('\n').last, style: t(32, FontWeight.w600, ll.ink3, ls: -.035, h: 1.12)),
+                      ]),
+                      textAlign: TextAlign.center,
+                    ),
                     const SizedBox(height: 10),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 300),
-                      child: Text(_copy[_step].$2, textAlign: TextAlign.center, style: t(15.5, FontWeight.w500, ll.ink2, h: 1.5)),
+                      child: Text(_copy[_step].$2, textAlign: TextAlign.center, style: t(15.5, FontWeight.w400, ll.ink2, h: 1.5)),
                     ),
                   ]),
                 ),
@@ -140,8 +147,6 @@ class _OnboardingState extends State<Onboarding> {
                     width: 260,
                     child: LLInput(controller: _name, hint: 'Lil', icon: 'pen', height: 54, maxLength: 12, center: true),
                   ),
-                  const SizedBox(height: 6),
-                  Text('Name your mascot. You can change it anytime.', style: t(12, FontWeight.w600, ll.ink3)),
                 ],
                 const SizedBox(height: 22),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -207,11 +212,11 @@ class _OnboardingState extends State<Onboarding> {
               delay: delay,
               child: Container(
                 padding: const EdgeInsets.fromLTRB(8, 8, 13, 8),
-                decoration: BoxDecoration(color: ll.surface, borderRadius: BorderRadius.circular(99), boxShadow: ll.shadow),
+                decoration: BoxDecoration(color: ll.surface, borderRadius: BorderRadius.circular(99), border: Border.all(color: ll.line)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Container(width: 26, height: 26, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: ll.blueSoft), child: LLIcon(icon, size: 14, color: ll.blueInk)),
+                  Container(width: 26, height: 26, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: ll.chip), child: LLIcon(icon, size: 14, color: ll.ink2)),
                   const SizedBox(width: 8),
-                  Text(label, style: t(13, FontWeight.w800, ll.ink)),
+                  Text(label, style: t(13, FontWeight.w500, ll.ink)),
                 ]),
               ),
             ),
@@ -248,7 +253,7 @@ class _OnboardingState extends State<Onboarding> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: ll.surface, borderRadius: BorderRadius.circular(26), boxShadow: ll.shadow),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Padding(padding: const EdgeInsets.fromLTRB(4, 0, 0, 10), child: Text('Share to', style: t(12, FontWeight.w800, ll.ink3))),
+              Padding(padding: const EdgeInsets.fromLTRB(4, 0, 0, 10), child: Text('Share to', style: t(12, FontWeight.w600, ll.ink3))),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 _app(ll, LLIcon('link', size: 20, color: ll.ink3), 'Copy'),
                 _app(ll, LLIcon('book', size: 20, color: ll.ink3), 'Notes'),
@@ -290,7 +295,7 @@ class _OnboardingState extends State<Onboarding> {
           child: icon,
         ),
         const SizedBox(height: 6),
-        Text(label, style: t(11, FontWeight.w700, hi ? ll.blueInk : ll.ink3)),
+        Text(label, style: t(11, FontWeight.w500, hi ? ll.blueInk : ll.ink3)),
       ]);
 }
 
@@ -448,23 +453,23 @@ class _AuthSheetState extends State<AuthSheet> {
     return Stack(clipBehavior: Clip.none, children: [
       Container(
         padding: EdgeInsets.fromLTRB(22, 12, 22, 24 + (kb > 0 ? kb : pad)),
-        decoration: BoxDecoration(color: ll.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(36)), boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 50, offset: Offset(0, -20))]),
+        decoration: BoxDecoration(color: ll.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(36)), border: Border.all(color: ll.line), boxShadow: const [BoxShadow(color: Color(0x2414203A), blurRadius: 40, offset: Offset(0, -12))]),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Center(child: Container(width: 40, height: 5, margin: const EdgeInsets.only(bottom: 14), decoration: BoxDecoration(color: ll.inkMix(.18), borderRadius: BorderRadius.circular(9)))),
-          Text(_signUp ? 'Create your account' : 'Welcome back', textAlign: TextAlign.center, style: t(24, FontWeight.w800, ll.ink, ls: -.02)),
+          Text(_signUp ? 'Create your account' : 'Welcome back', textAlign: TextAlign.center, style: t(24, FontWeight.w600, ll.ink, ls: -.02)),
           const SizedBox(height: 4),
-          Text(_signUp ? 'Free. Syncs your phone and Chrome.' : 'Sign in to sync your ideas everywhere', textAlign: TextAlign.center, style: t(14.5, FontWeight.w500, ll.ink2)),
+          Text(_signUp ? 'Free. Syncs phone and Chrome.' : 'Sign in to sync everywhere', textAlign: TextAlign.center, style: t(14.5, FontWeight.w500, ll.ink2)),
           const SizedBox(height: 18),
           if (_verify) ...[
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: ll.blueSoft, borderRadius: BorderRadius.circular(22)),
+              decoration: BoxDecoration(color: ll.chip, borderRadius: BorderRadius.circular(22)),
               child: Column(children: [
-                LLIcon('mail', size: 28, color: ll.blueInk),
+                LLIcon('mail', size: 28, color: ll.ink2),
                 const SizedBox(height: 8),
-                Text('Check your inbox', style: t(17, FontWeight.w800, ll.ink)),
+                Text('Check your inbox', style: t(17, FontWeight.w600, ll.ink)),
                 const SizedBox(height: 4),
-                Text('We sent a link to ${_em.text.trim()}. Tap it to confirm it’s really you, then come back here.', textAlign: TextAlign.center, style: t(13.5, FontWeight.w500, ll.ink2, h: 1.45)),
+                Text('Tap the link we sent to ${_em.text.trim()}, then come back.', textAlign: TextAlign.center, style: t(13.5, FontWeight.w500, ll.ink2, h: 1.45)),
               ]),
             ),
             const SizedBox(height: 14),
@@ -476,14 +481,14 @@ class _AuthSheetState extends State<AuthSheet> {
                   await s.app.auth.signOut();
                   setState(() => _verify = false);
                 },
-                child: Text('Use another email', style: t(14, FontWeight.w800, ll.ink2)),
+                child: Text('Use another email', style: t(14, FontWeight.w600, ll.ink2)),
               ),
               Tap(
                 onTap: () async {
                   final e = await s.app.auth.resendVerification();
                   s.toast.show(e ?? 'Sent again. Check spam too.');
                 },
-                child: Text('Resend link', style: t(14, FontWeight.w800, ll.blueInk)),
+                child: Text('Resend link', style: t(14, FontWeight.w600, ll.blueInk)),
               ),
             ]),
           ] else ...[
@@ -494,9 +499,9 @@ class _AuthSheetState extends State<AuthSheet> {
                 height: 56,
                 decoration: BoxDecoration(color: ll.ink, borderRadius: BorderRadius.circular(99)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Container(width: 26, height: 26, alignment: Alignment.center, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white), child: Text('G', style: t(15, FontWeight.w800, const Color(0xFF4285F4)))),
+                  Container(width: 26, height: 26, alignment: Alignment.center, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white), child: Text('G', style: t(15, FontWeight.w600, const Color(0xFF4285F4)))),
                   const SizedBox(width: 10),
-                  Text('Continue with Google', style: t(15.5, FontWeight.w800, ll.onInk)),
+                  Text('Continue with Google', style: t(15.5, FontWeight.w600, ll.onInk)),
                 ]),
               ),
             ),
@@ -504,7 +509,7 @@ class _AuthSheetState extends State<AuthSheet> {
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Row(children: [
                 Expanded(child: Divider(color: ll.line)),
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('or with email', style: t(12.5, FontWeight.w700, ll.ink3))),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('or with email', style: t(12.5, FontWeight.w500, ll.ink3))),
                 Expanded(child: Divider(color: ll.line)),
               ]),
             ),
@@ -535,7 +540,7 @@ class _AuthSheetState extends State<AuthSheet> {
           BigButton(label: _busy ? 'One moment…' : (_signUp ? 'Create account' : 'Sign in'), enabled: !_busy, onTap: _email),
           const SizedBox(height: 14),
           Row(children: [
-            if (widget.showGuest) Tap(onTap: widget.onGuest, child: Text('Continue as guest', style: t(14, FontWeight.w800, ll.ink2))) else Tap(onTap: _forgot, child: Text('Forgot password?', style: t(14, FontWeight.w800, ll.ink2))),
+            if (widget.showGuest) Tap(onTap: widget.onGuest, child: Text('Continue as guest', style: t(14, FontWeight.w600, ll.ink2))) else Tap(onTap: _forgot, child: Text('Forgot password?', style: t(14, FontWeight.w600, ll.ink2))),
             const Spacer(),
             Text(_signUp ? 'Have an account? ' : 'New here? ', style: t(14, FontWeight.w600, ll.ink2)),
             Tap(
@@ -544,12 +549,12 @@ class _AuthSheetState extends State<AuthSheet> {
                 setState(() => _signUp = !_signUp);
                 _m.play(MascotAct.nod);
               },
-              child: Text(_signUp ? 'Sign in' : 'Sign up', style: t(14, FontWeight.w800, ll.blueInk)),
+              child: Text(_signUp ? 'Sign in' : 'Sign up', style: t(14, FontWeight.w600, ll.blueInk)),
             ),
           ]),
           if (widget.showGuest && !_signUp) ...[
             const SizedBox(height: 10),
-            Center(child: Tap(onTap: _forgot, child: Text('Forgot password?', style: t(13, FontWeight.w700, ll.ink3)))),
+            Center(child: Tap(onTap: _forgot, child: Text('Forgot password?', style: t(13, FontWeight.w500, ll.ink3)))),
           ],
           ],
         ]),
@@ -598,9 +603,9 @@ class _GuestScreenState extends State<GuestScreen> {
     Widget bn(String icon, String b, String sub) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 13),
           child: Row(children: [
-            Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: ll.blueSoft), child: LLIcon(icon, size: 20, color: ll.blueInk)),
+            Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: ll.chip), child: LLIcon(icon, size: 20, color: ll.ink2)),
             const SizedBox(width: 13),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(b, style: t(15, FontWeight.w800, ll.ink)), Text(sub, style: t(13, FontWeight.w500, ll.ink2))])),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(b, style: t(15, FontWeight.w500, ll.ink)), if (sub.isNotEmpty) Text(sub, style: t(13, FontWeight.w400, ll.ink3))])),
           ]),
         );
     return TweenAnimationBuilder<double>(
@@ -614,21 +619,21 @@ class _GuestScreenState extends State<GuestScreen> {
         child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
           SizedBox(width: 150, height: 164, child: MascotView(stage: st.level.n, controller: _m, style: st.mascotStyle, outfit: st.outfitNow)),
           const SizedBox(height: 14),
-          Text('Saved on this phone only', textAlign: TextAlign.center, style: t(27, FontWeight.w800, ll.ink, ls: -.03, h: 1.15)),
+          Text('Saved on this phone only', textAlign: TextAlign.center, style: t(27, FontWeight.w600, ll.ink, ls: -.03, h: 1.15)),
           const SizedBox(height: 6),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 310),
-            child: Text('As a guest, your ideas live on this device. If you delete the app or switch phones, they can’t be recovered.', textAlign: TextAlign.center, style: t(15, FontWeight.w500, ll.ink2, h: 1.5)),
+            child: Text('Delete the app or switch phones and they’re gone.', textAlign: TextAlign.center, style: t(15, FontWeight.w500, ll.ink2, h: 1.5)),
           ),
           const SizedBox(height: 22),
           Card28(children: [
-            bn('sync', 'See them everywhere', 'Phone and Chrome stay in sync'),
-            bn('users', 'Collab with friends', 'Share folders and save together'),
-            bn('book', 'Never lose a thing', 'Backed up to your account'),
+            bn('sync', 'Phone and Chrome in sync', ''),
+            bn('users', 'Share folders with friends', ''),
+            bn('book', 'Backed up', ''),
           ]),
           const SizedBox(height: 20),
           BigButton(label: 'Sign in', dark: true, onTap: widget.onSignIn),
-          Tap(onTap: widget.onGuest, child: SizedBox(height: 52, child: Center(child: Text('Continue as guest', style: t(15, FontWeight.w800, ll.ink2))))),
+          Tap(onTap: widget.onGuest, child: SizedBox(height: 52, child: Center(child: Text('Continue as guest', style: t(15, FontWeight.w600, ll.ink2))))),
         ]),
       ),
     );

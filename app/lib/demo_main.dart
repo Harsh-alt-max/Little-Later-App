@@ -15,7 +15,13 @@ import 'services/sync.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final store = AppStore.memory()..seedDemo();
-  store.finishOnboarding(asGuest: true, name: 'Harsh');
+  // ?onboarding=1 starts at the welcome screens (the preview page's button).
+  if (Uri.base.queryParameters['onboarding'] == '1') {
+    store.onboarded = false;
+    store.userName = '';
+  } else {
+    store.finishOnboarding(asGuest: true, name: 'Harsh');
+  }
   // Show off the newer bits: a repeating to-do and a shared folder.
   final n = AppStore.now();
   store.addItem(Item(

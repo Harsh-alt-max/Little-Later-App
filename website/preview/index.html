@@ -55,6 +55,7 @@ html,body{height:100%;background:#f1f5fb radial-gradient(60% 55% at 15% 0%,#d6e5
     </ol>
     <div class="btns">
       <button class="btn a" id="ring">See a reminder go off</button>
+      <button class="btn g" id="welcome">See onboarding</button>
       <button class="btn g" id="again">Start over</button>
     </div>
   </section>
@@ -67,6 +68,7 @@ html,body{height:100%;background:#f1f5fb radial-gradient(60% 55% at 15% 0%,#d6e5
 const f = document.getElementById('app');
 f.addEventListener('load', () => setTimeout(() => document.getElementById('loading').classList.add('off'), 1200));
 document.getElementById('ring').onclick = () => f.contentWindow.postMessage('ll-ring', '*');
+document.getElementById('welcome').onclick = () => { document.getElementById('loading').classList.remove('off'); f.src = 'app/?onboarding=1&t=' + Date.now(); };
 document.getElementById('again').onclick = () => { document.getElementById('loading').classList.remove('off'); f.src = 'app/?' + Date.now(); };
 </script>
 </body>
