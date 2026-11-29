@@ -249,18 +249,27 @@ class _MenuDockState extends State<MenuDock> {
               ),
             ),
           ),
-          // Scrim while the menu is open.
+          // Scrim while the menu is open: the blur strength and the tint grow
+          // together (no opacity layer over the blur, which made it stutter).
           Positioned.fill(
             child: IgnorePointer(
               ignoring: !_open,
               child: GestureDetector(
                 onTap: () => _set(false),
-                child: AnimatedOpacity(
-                  opacity: _open ? 1 : 0,
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOut,
-                  // A plain tint: a live blur repaints every frame and stutters.
-                  child: ColoredBox(color: ll.dark ? const Color(0xA6000000) : const Color(0x5214203A)),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: _open ? 1 : 0),
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, v, _) {
+                    if (v <= .001) return const SizedBox.expand();
+                    final tint = ll.dark ? Color.fromRGBO(0, 0, 0, .45 * v) : Color.fromRGBO(20, 32, 58, .16 * v);
+                    return ClipRect(
+                      child: BackdropFilter(
+                        filter: ui.ImageFilter.blur(sigmaX: 10 * v, sigmaY: 10 * v),
+                        child: ColoredBox(color: tint, child: const SizedBox.expand()),
+                      ),
+                    );
+                  },
                 ),
               ),
             ),

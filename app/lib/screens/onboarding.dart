@@ -145,7 +145,7 @@ class _OnboardingState extends State<Onboarding> {
                   const SizedBox(height: 16),
                   SizedBox(
                     width: 260,
-                    child: LLInput(controller: _name, hint: 'Lil', icon: 'pen', height: 54, maxLength: 12, center: true),
+                    child: LLInput(controller: _name, hint: 'Lil', height: 54, maxLength: 12, center: true),
                   ),
                 ],
                 const SizedBox(height: 22),
