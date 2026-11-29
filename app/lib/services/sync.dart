@@ -41,7 +41,9 @@ class SyncService {
     _email = email.toLowerCase();
     _firstPull = true;
     _firstDone = Completer<void>();
-    _userSub = _db.collection('users').doc(_email).snapshots().listen(_onUser, onError: (_) {});
+    // includeMetadataChanges: we also hear when the server confirms the copy
+    // we already have, so the first upload is never stuck waiting.
+    _userSub = _db.collection('users').doc(_email).snapshots(includeMetadataChanges: true).listen(_onUser, onError: (_) {});
     // Moves of shared folders (sent when an owner removes someone).
     _inviteSub = _db.collection('user_invites').doc(_email).snapshots().listen(_onInvites, onError: (_) {});
     _changeSub = store.changes.listen((_) {
@@ -105,7 +107,9 @@ class SyncService {
   }
 
   Future<void> _pushUser() async {
-    if (_email.isEmpty || _firstPull) return;
+    // Safe at any time: the transaction below reads the cloud copy and merges
+    // it in before writing, so nothing saved elsewhere can be lost.
+    if (_email.isEmpty) return;
     final ref = _db.collection('users').doc(_email);
     var merged = false;
     try {

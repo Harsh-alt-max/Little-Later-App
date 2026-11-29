@@ -249,7 +249,7 @@ async function doSave() {
   btn.innerHTML = '<span class="spin"></span>Saving…';
   try {
     const title = $('title').value.replace(/\s+/g, ' ').trim();
-    await saveLink({
+    const saved = await saveLink({
       url: state.page.url,
       title: title || state.page.title,
       thumbnail: state.page.image,
@@ -257,6 +257,10 @@ async function doSave() {
       folder: state.folder,
       reminder: state.at ? state.at.getTime() : 0,
     });
+    // Show it in Recent / My links right away, and keep it in the quick cache.
+    state.items = [saved, ...state.items.filter((i) => i.id !== saved.id)];
+    const { cache } = await chrome.storage.local.get('cache');
+    if (cache) await chrome.storage.local.set({ cache: { ...cache, items: [saved, ...(cache.items || [])].slice(0, 5) } });
     await chrome.storage.local.set({ lastFolder: state.folder?.name || '' });
     const where = `It’s in ${state.folder ? state.folder.name : 'Random'}`;
     $('done-title').textContent = 'Saved!';

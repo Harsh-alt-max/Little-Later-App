@@ -172,7 +172,29 @@ class AppStore extends ChangeNotifier {
       if (raw == null) return;
       final j = jsonDecode(raw) as Map<String, dynamic>;
       if (((j['updatedAt'] as num?)?.toInt() ?? 0) <= localUpdatedAt) return;
+      // Merge, don't replace: things this app got in the meantime (a link
+      // from the Chrome extension, a friend's save) must not be dropped.
+      final keep = [...items];
+      final keepDeleted = [...deletedIds];
+      final keepFolders = [...folders];
       fromJson(j, includeAccount: true);
+      for (final id in keepDeleted) {
+        if (!deletedIds.contains(id)) deletedIds.add(id);
+      }
+      items.removeWhere((i) => deletedIds.contains(i.id));
+      for (final it in keep) {
+        if (deletedIds.contains(it.id)) continue;
+        final cur = byId(it.id);
+        if (cur == null) {
+          items.add(it);
+        } else if (it.updatedAt > cur.updatedAt) {
+          items[items.indexOf(cur)] = it;
+        }
+      }
+      for (final f in keepFolders) {
+        if (folderNamed(f.name) == null) folders.add(f);
+      }
+      items.sort((a, b) => b.savedAt.compareTo(a.savedAt));
       _rollover();
       notifyListeners();
       _changes.add(null);
