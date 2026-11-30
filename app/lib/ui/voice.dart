@@ -63,8 +63,16 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
   // (_acc), and start it again straight away, for as long as the panel is open.
   String _acc = '', _cur = '';
   DateTime _heard = DateTime.now();
-  bool _restarting = false;
   int _session = 0; // results from an older listening session are ignored
+  // One restart at a time. Android sends several "finished" signals for one
+  // stop (done, notListening, an error); without this each one restarted the
+  // mic, which then stopped the new session: the on/off with a beep each time.
+  Timer? _restartT;
+  bool _fresh = false; // just started: "finished" signals now are echoes
+  bool _settled = false; // has run long enough not to count as a quick end
+  Timer? _freshT, _settledT;
+  int _quickEnds = 0; // sessions in a row that ended almost at once
+  bool _deferred = false; // an error came while _fresh: look again after
 
   /// How long the mic stays on with nothing heard before it pauses itself
   /// (the words stay; tap the mic to go on).
@@ -101,7 +109,21 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
     _stt.statusListener = (st) {
       if (st == 'done' || st == 'notListening') _sessionEnded();
     };
-    _stt.errorListener = (_) => _sessionEnded();
+    _stt.errorListener = (e) {
+      final m = e.errorMsg;
+      if (m.contains('permission')) {
+        _restartT?.cancel();
+        if (mounted) setState(() => _phase = _Phase.failed);
+        return;
+      }
+      if (m.contains('language')) {
+        // This phone has no voice typing for that language.
+        _pause();
+        AppScope.of(context).toast.show(_lang == 'hi-IN' ? 'Hindi voice typing isn’t on this phone' : 'Voice typing for this language isn’t on this phone');
+        return;
+      }
+      _sessionEnded(busy: m.contains('busy') || m.contains('client'), error: true);
+    };
     _acc = _text.text.trim();
     _cur = '';
     _heard = DateTime.now();
@@ -114,6 +136,20 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
   Future<void> _listen() async {
     if (!mounted || _closed || _phase != _Phase.listening) return;
     final my = ++_session;
+    _fresh = true;
+    _settled = false;
+    _freshT?.cancel();
+    _settledT?.cancel();
+    _deferred = false;
+    _freshT = Timer(const Duration(milliseconds: 400), () {
+      _fresh = false;
+      // An error right after starting may be real (not an echo): restart once.
+      if (_deferred && my == _session) {
+        _deferred = false;
+        _sessionEnded(late: true);
+      }
+    });
+    _settledT = Timer(const Duration(milliseconds: 1500), () => _settled = true);
     try {
       await _stt.listen(
         onResult: (r) {
@@ -150,8 +186,15 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
     }
   }
 
-  void _sessionEnded() {
-    if (!mounted || _closed || _phase != _Phase.listening || _restarting) return;
+  void _sessionEnded({bool busy = false, bool late = false, bool error = false}) {
+    if (!mounted || _closed || _phase != _Phase.listening) return;
+    // A late signal from the session before: the mic is already on again.
+    if (!busy && !late && _fresh) {
+      if (error) _deferred = true;
+      return;
+    }
+    if (_stt.isListening && !busy && !late) return;
+    if (_restartT?.isActive ?? false) return;
     // Keep the last words of the session that just ended.
     if (_cur.isNotEmpty) {
       _acc = mergeSpeech(_acc, _cur);
@@ -162,10 +205,23 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
       _pause();
       return;
     }
-    // Listen again straight away.
-    _restarting = true;
-    Future<void>.delayed(const Duration(milliseconds: 150), () async {
-      _restarting = false;
+    // Listen again, with a short gap. If sessions keep ending at once (the
+    // phone is busy or the mic is taken), wait longer each time, and stop
+    // trying after a few so it never flickers on and off.
+    final quick = !_settled;
+    _quickEnds = quick ? _quickEnds + 1 : 0;
+    if (_quickEnds >= 5) {
+      _quickEnds = 0;
+      _pause();
+      AppScope.of(context).toast.show('The mic is busy. Tap it to try again');
+      return;
+    }
+    final wait = (busy ? 800 : 250) + (quick ? 300 * _quickEnds : 0);
+    final from = _session;
+    _restartT = Timer(Duration(milliseconds: wait), () async {
+      // Only for the session that ended; a pause or a new start since cancels it.
+      if (!mounted || _closed || _phase != _Phase.listening || from != _session) return;
+      if (busy || _stt.isListening) await _stt.cancel();
       await _listen();
     });
   }
@@ -173,10 +229,12 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
   /// Mic off. The words stay.
   void _pause({bool editing = false}) {
     _quiet?.cancel();
+    _restartT?.cancel();
     final was = _phase;
     if (was == _Phase.listening || was == _Phase.starting) {
       _session++;
-      _stt.stop();
+      _stt.stop(); // sends "done" at once: not a pause to restart from
+      _restartT?.cancel();
       if (_cur.isNotEmpty) {
         _acc = mergeSpeech(_acc, _cur);
         _cur = '';
@@ -282,12 +340,20 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
     Haptics.medium();
   }
 
-  void _switchLang() {
+  Future<void> _switchLang() async {
     final st = AppScope.of(context).store;
     st.setVoiceLang(_lang == 'hi-IN' ? 'en-IN' : 'hi-IN');
     final on = _phase == _Phase.listening || _phase == _Phase.starting;
     _pause();
-    if (on) Future<void>.delayed(const Duration(milliseconds: 200), _resume);
+    if (!on) return;
+    // Let the old recogniser fully shut down before starting in the new
+    // language; starting too soon made the phone answer "busy" in a loop.
+    await _stt.cancel();
+    for (var i = 0; i < 15 && _stt.isListening; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (mounted && !_closed) _resume();
   }
 
   @override
@@ -295,6 +361,9 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
     _closed = true;
     _session++;
     _quiet?.cancel();
+    _restartT?.cancel();
+    _freshT?.cancel();
+    _settledT?.cancel();
     _stt.cancel();
     _ears.dispose();
     _lil.dispose();

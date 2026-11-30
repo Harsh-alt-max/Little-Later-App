@@ -41,6 +41,8 @@ class FakeRecogniser extends SpeechToTextPlatform {
         'resultType': last ? 2 : 0,
       }));
 
+  void error(String msg) => onError?.call(jsonEncode({'errorMsg': msg, 'permanent': false}));
+
   /// The phone stops listening by itself after a pause.
   void phonePaused() {
     onStatus?.call('notListening');
@@ -101,6 +103,42 @@ void main() {
     final added = store.items.where((i) => i.kind == ItemKind.reminder).map((i) => i.title).toList();
     expect(added, containsAll(['Doodh lana', 'Gym jana', 'Dinner']));
     await tester.pump(const Duration(seconds: 61)); // let the recogniser's own timers finish
+  });
+
+  testWidgets('the mic does not flicker on and off', (tester) async {
+    final fake = recogniser..listens = 0;
+    final store = demoStore();
+    await pumpApp(tester, store);
+    openVoice(tester.element(find.text('Paste a link or type a reminder')));
+    await settle(tester, 800);
+    expect(fake.listens, 1);
+
+    // One pause sends several "finished" signals (and an error): one restart.
+    await settle(tester, 2000);
+    fake.error('error_speech_timeout');
+    fake.phonePaused();
+    await settle(tester, 300);
+    expect(fake.listens, 2, reason: 'one stop, one restart');
+
+    // A late echo from the old session right after the restart: ignored.
+    fake.phonePaused();
+    await settle(tester, 1500);
+    expect(fake.listens, 2, reason: 'a late signal must not restart the mic again');
+
+    // The phone keeps saying busy: it backs off and then pauses, no flicker.
+    final start = fake.listens;
+    for (var i = 0; i < 8; i++) {
+      // The phone answers busy right after every start.
+      final n = fake.listens;
+      fake.error('error_busy');
+      for (var t = 0; t < 60 && fake.listens == n; t++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(fake.listens - start, lessThanOrEqualTo(5), reason: 'it gives up instead of flickering');
+    expect(find.textContaining('Mic paused'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 61));
   });
 
   testWidgets('rows can be added, changed and removed by hand', (tester) async {
