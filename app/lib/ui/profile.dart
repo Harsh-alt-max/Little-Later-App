@@ -29,10 +29,14 @@ class ProfileView extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22),
               child: Row(children: [
-                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t(34, FontWeight.w600, ll.ink, ls: -.03))),
-                const SizedBox(width: 8),
-                RoundBtn(icon: 'edit', size: 34, iconSize: 15, label: 'Edit your name', onTap: () => renameSheet(context, RenameWho.me)),
-                const Spacer(),
+                Expanded(
+                  child: Row(children: [
+                    Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t(34, FontWeight.w600, ll.ink, ls: -.03))),
+                    const SizedBox(width: 8),
+                    RoundBtn(icon: 'edit', size: 34, iconSize: 15, label: 'Edit your name', onTap: () => renameSheet(context, RenameWho.me)),
+                  ]),
+                ),
+                const SizedBox(width: 12),
                 Container(width: 44, height: 44, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: ll.ink), child: Text(name[0].toUpperCase(), style: t(17, FontWeight.w600, ll.onInk))),
               ]),
             ),
@@ -136,7 +140,7 @@ class ProfileView extends StatelessWidget {
                   icon: 'user',
                   title: 'Sign out',
                   onTap: () async {
-                    if (await confirmSheet(context, title: 'Sign out?', body: 'Your ideas are backed up. They come back when you sign in again.', yes: 'Sign out')) await s.app.signOut();
+                    if (await confirmSheet(context, title: 'Sign out?', body: 'Your things are backed up. They come back when you sign in again.', yes: 'Sign out')) await s.app.signOut();
                   },
                 ),
               SetRow(
@@ -146,7 +150,7 @@ class ProfileView extends StatelessWidget {
                   if (await confirmSheet(
                     context,
                     title: st.signedIn ? 'Delete your account?' : 'Erase everything?',
-                    body: st.signedIn ? 'This removes your account and every idea, folder and streak. It can’t be undone.' : 'Every idea, folder and streak on this phone will be gone. It can’t be undone.',
+                    body: st.signedIn ? 'This removes your account and everything you saved, your folders and streak. It can’t be undone.' : 'Everything saved, your folders and streak on this phone will be gone. It can’t be undone.',
                     yes: st.signedIn ? 'Delete account' : 'Erase',
                   )) {
                     await s.app.signOut(delete: true);
@@ -155,7 +159,7 @@ class ProfileView extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 20),
-            Center(child: Mono('Little Later 3.0', color: ll.ink3)),
+            Center(child: Mono('Little Later 3.0.3', color: ll.ink3)),
           ],
         );
       },

@@ -22,6 +22,8 @@ void main() {
   } else {
     store.finishOnboarding(asGuest: true, name: 'Harsh');
   }
+  // ?dark=1 opens in the dark theme.
+  if (Uri.base.queryParameters['dark'] == '1') store.darkTheme = true;
   // Show off the newer bits: a repeating to-do and a shared folder.
   final n = AppStore.now();
   store.addItem(Item(

@@ -67,8 +67,8 @@ class ProfileScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('Back up your ideas', style: t(14.5, FontWeight.w800, ll.ink)),
-                                  Text('Guest ideas live only on this phone', style: t(12.5, FontWeight.w600, ll.ink2)),
+                                  Text('Back up your things', style: t(14.5, FontWeight.w800, ll.ink)),
+                                  Text('As a guest, it all stays on this phone', style: t(12.5, FontWeight.w600, ll.ink2)),
                                 ],
                               ),
                             ),
@@ -77,7 +77,7 @@ class ProfileScreen extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(horizontal: 15),
                               alignment: Alignment.center,
                               decoration: BoxDecoration(color: ll.blue, borderRadius: BorderRadius.circular(99)),
-                              child: Text('Sign in', style: t(13.5, FontWeight.w700, Colors.white)),
+                              child: Text('Sign in', style: t(13.5, FontWeight.w700, ll.onInk)),
                             ),
                           ],
                         ),
@@ -247,7 +247,7 @@ class ProfileScreen extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 14),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(color: ll.blue, borderRadius: BorderRadius.circular(99)),
-                            child: Text('Get it', style: t(13, FontWeight.w800, Colors.white)),
+                            child: Text('Get it', style: t(13, FontWeight.w800, ll.onInk)),
                           ),
                         ),
                       ),

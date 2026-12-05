@@ -70,7 +70,8 @@ class BigButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final ll = LL.of(context);
     final bg = dark ? ll.ink : ll.blue;
-    final fg = dark ? ll.onInk : Colors.white;
+    // ll.blue is ink (navy in light, off-white in dark): text is always onInk.
+    final fg = ll.onInk;
     return Tap(
       onTap: enabled ? onTap : null,
       child: AnimatedOpacity(
@@ -87,11 +88,11 @@ class BigButton extends StatelessWidget {
               const SizedBox(width: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .2), borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: fg.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.star_rounded, size: 14, color: LL.gold),
                   const SizedBox(width: 3),
-                  Text('+$xp', style: t(12.5, FontWeight.w800, Colors.white)),
+                  Text('+$xp', style: t(12.5, FontWeight.w800, fg)),
                 ]),
               ),
             ],
@@ -406,12 +407,12 @@ class FolderPill extends StatelessWidget {
             width: ic,
             height: ic,
             alignment: Alignment.center,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: dashed ? Colors.transparent : on ? Colors.white.withValues(alpha: .22) : ll.blueSoft),
-            child: LLIcon(icon, size: 20, color: on ? Colors.white : dashed ? ll.ink2 : ll.blueInk),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: dashed ? Colors.transparent : on ? ll.onInk.withValues(alpha: .22) : ll.blueSoft),
+            child: LLIcon(icon, size: 20, color: on ? ll.onInk : dashed ? ll.ink2 : ll.blueInk),
           ),
           const SizedBox(width: 10),
-          Text(label, style: t(small ? 14 : 15, FontWeight.w700, on ? Colors.white : ll.ink)),
-          if (count != null) ...[const SizedBox(width: 5), Text('$count', style: t(13, FontWeight.w700, on ? Colors.white70 : ll.ink3))],
+          Text(label, style: t(small ? 14 : 15, FontWeight.w700, on ? ll.onInk : ll.ink)),
+          if (count != null) ...[const SizedBox(width: 5), Text('$count', style: t(13, FontWeight.w700, on ? ll.onInk.withValues(alpha: .7) : ll.ink3))],
         ]),
       ),
     );
@@ -432,7 +433,7 @@ Future<bool> confirmSheet(BuildContext context, {required String title, required
           height: 56,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: danger ? const Color(0xFFE5484D) : ll.blue, borderRadius: BorderRadius.circular(99)),
-          child: Text(yes, style: t(16, FontWeight.w800, Colors.white)),
+          child: Text(yes, style: t(16, FontWeight.w800, danger ? Colors.white : ll.onInk)),
         ),
       ),
       const SizedBox(height: 8),

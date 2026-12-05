@@ -311,7 +311,12 @@ class SaveBodyState extends State<SaveBody> {
   LinkInfo? _info;
   bool _loading = false;
   // Every save lives in a folder; Random when nothing else fits.
-  late String _folder = widget.folder.isNotEmpty ? widget.folder : 'Random';
+  late String _folder = widget.folder.isNotEmpty ? widget.folder : _defaultFolder();
+  String _defaultFolder() {
+    final fs = AppScope.of(context).store.folders.where((f) => !f.collab).toList();
+    if (fs.isEmpty) return 'Random'; // saving into it makes it again
+    return fs.firstWhere((f) => f.name.toLowerCase() == 'random', orElse: () => fs.first).name;
+  }
   int _tile = 1; // Tonight
   DateTime? _override; // a time the person picked for the chosen tile
   NL? _sayWhen; // a time typed after a pasted link

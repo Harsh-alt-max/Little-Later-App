@@ -150,7 +150,7 @@ class _DockState extends State<Dock> {
                         turns: widget.plusOpen ? 135 / 360 : 0,
                         duration: const Duration(milliseconds: 450),
                         curve: Motion.spring,
-                        child: const LLIcon('plus', size: 26, color: Colors.white, stroke: 2.3),
+                        child: LLIcon('plus', size: 26, color: ll.onInk, stroke: 2.3),
                       ),
                     ),
                   ),

@@ -22,7 +22,7 @@ async function lastFolder() {
   try {
     const { folders } = await load();
     const want = String(name || 'Random').toLowerCase();
-    return folders.find((f) => String(f.name).toLowerCase() === want) || folders.find((f) => String(f.name).toLowerCase() === 'random') || null;
+    return folders.find((f) => String(f.name).toLowerCase() === want) || folders.find((f) => String(f.name).toLowerCase() === 'random') || folders[0] || null;
   } catch {
     return null;
   }

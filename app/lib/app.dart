@@ -686,7 +686,7 @@ class _LevelUpOverlayState extends State<LevelUpOverlay> with SingleTickerProvid
                 height: 60,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: ll.blue, borderRadius: BorderRadius.circular(99), boxShadow: ll.blueGlow(.35, 30, 14)),
-                child: Text('Continue', style: t(16.5, FontWeight.w800, Colors.white)),
+                child: Text('Continue', style: t(16.5, FontWeight.w800, ll.onInk)),
               ),
             ),
           ],

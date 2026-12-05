@@ -174,8 +174,10 @@ class ItemCard extends StatelessWidget {
 
 /// List / grid / large view of items.
 class ItemsView extends StatelessWidget {
-  const ItemsView({super.key, required this.items, required this.view, this.inFolder = false, this.by = false, this.empty});
+  const ItemsView({super.key, required this.items, required this.view, this.inFolder = false, this.by = false, this.empty, this.inset = 16});
   final List<Item> items;
+  /// Space on the left and right; 0 when the page already has its margin.
+  final double inset;
   final String view;
   final bool inFolder, by;
   final Widget? empty;
@@ -190,15 +192,15 @@ class ItemsView extends StatelessWidget {
       }
       Widget col(List<Item> l) => Column(children: [for (final it in l) Padding(padding: const EdgeInsets.only(bottom: 10), child: ItemCard(key: ValueKey(it.id), item: it, inFolder: inFolder, by: by))]);
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.symmetric(horizontal: inset),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: col(a)), const SizedBox(width: 10), Expanded(child: col(b))]),
       );
     }
     if (view == 'large') {
-      return Column(children: [for (final it in items) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: ItemCard(key: ValueKey(it.id), item: it, inFolder: inFolder, by: by, large: true))]);
+      return Column(children: [for (final it in items) Padding(padding: EdgeInsets.fromLTRB(inset, 0, inset, 12), child: ItemCard(key: ValueKey(it.id), item: it, inFolder: inFolder, by: by, large: true))]);
     }
     return Surface(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: EdgeInsets.symmetric(horizontal: inset),
       child: Column(children: [
         for (var i = 0; i < items.length; i++) ...[
           if (i > 0) Divider(height: 1, thickness: 1, indent: 78, color: ll.line),

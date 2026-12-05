@@ -67,13 +67,33 @@ class AppStore extends ChangeNotifier {
   List<Item> items = [];
   List<Folder> folders = defaultFolders();
   List<String> deletedIds = [];
+  /// Deleted folders: lower-case name -> when. A folder made (or renamed)
+  /// after that time survives; an older copy coming back from the cloud,
+  /// another window or the extension does not.
+  Map<String, int> deletedFolders = {};
   List<Note> notes = [];
+
+  static int _folderAt(Folder f) => (f.extra['at'] as num?)?.toInt() ?? 0;
+  bool _folderGone(Folder f) {
+    final t = deletedFolders[f.name.toLowerCase()];
+    return t != null && _folderAt(f) <= t;
+  }
+
+  void _mergeFolderTombs(Object? raw) {
+    if (raw is! Map) return;
+    raw.forEach((k, v) {
+      final t = (v as num?)?.toInt() ?? 0;
+      final key = '$k'.toLowerCase();
+      if (t > (deletedFolders[key] ?? 0)) deletedFolders[key] = t;
+    });
+  }
 
   static List<Folder> defaultFolders() => [Folder(name: 'Work', kind: 'work'), Folder(name: 'Hobby', kind: 'hobby'), Folder(name: 'Random', kind: 'random')];
 
   /// Work, Hobby and Random are always there: every save goes in a folder.
   void ensureDefaultFolders() {
     for (final f in defaultFolders()) {
+      if (deletedFolders.containsKey(f.name.toLowerCase())) continue;
       if (folderNamed(f.name) == null) folders.add(f..color = nextFolderColor());
     }
   }
@@ -177,7 +197,9 @@ class AppStore extends ChangeNotifier {
       final keep = [...items];
       final keepDeleted = [...deletedIds];
       final keepFolders = [...folders];
+      final keepTombs = {...deletedFolders};
       fromJson(j, includeAccount: true);
+      _mergeFolderTombs(keepTombs);
       for (final id in keepDeleted) {
         if (!deletedIds.contains(id)) deletedIds.add(id);
       }
@@ -192,8 +214,9 @@ class AppStore extends ChangeNotifier {
         }
       }
       for (final f in keepFolders) {
-        if (folderNamed(f.name) == null) folders.add(f);
+        if (folderNamed(f.name) == null && !_folderGone(f)) folders.add(f);
       }
+      folders.removeWhere(_folderGone);
       items.sort((a, b) => b.savedAt.compareTo(a.savedAt));
       _rollover();
       notifyListeners();
@@ -424,6 +447,8 @@ class AppStore extends ChangeNotifier {
     }
     final f = Folder(name: n, icon: icon, collab: collab);
     f.color = nextFolderColor();
+    f.extra['at'] = now().millisecondsSinceEpoch;
+    deletedFolders.remove(n.toLowerCase());
     folders.add(f);
     _save();
     return f;
@@ -439,13 +464,24 @@ class AppStore extends ChangeNotifier {
         it.updatedAt = now().millisecondsSinceEpoch;
       }
     }
+    deletedFolders[old.toLowerCase()] = now().millisecondsSinceEpoch;
+    deletedFolders.remove(n.toLowerCase());
     f.name = n;
+    f.extra['at'] = now().millisecondsSinceEpoch;
     _save();
   }
 
   VoidCallback deleteFolder(Folder f) {
     final idx = folders.indexOf(f);
+    final key = f.name.toLowerCase();
+    final hadTomb = deletedFolders[key];
+    // Colours without a pick come from position: pin them first, so the
+    // folders after this one keep the colour they had.
+    for (final o in folders) {
+      if (o.extra['color'] is! int) o.extra['color'] = colorOf(o);
+    }
     folders.remove(f);
+    deletedFolders[key] = now().millisecondsSinceEpoch;
     final moved = items.where((i) => i.folder.toLowerCase() == f.name.toLowerCase()).toList();
     for (final it in moved) {
       it.folder = '';
@@ -453,6 +489,12 @@ class AppStore extends ChangeNotifier {
     }
     _save();
     return () {
+      if (hadTomb == null) {
+        deletedFolders.remove(key);
+      } else {
+        deletedFolders[key] = hadTomb;
+      }
+      f.extra['at'] = now().millisecondsSinceEpoch;
       folders.insert(math.min(idx, folders.length), f);
       for (final it in moved) {
         it.folder = f.name;
@@ -580,6 +622,7 @@ class AppStore extends ChangeNotifier {
     items = [];
     folders = defaultFolders();
     deletedIds = [];
+    deletedFolders = {};
     notes = [];
     userName = '';
     userEmail = '';
@@ -700,6 +743,7 @@ class AppStore extends ChangeNotifier {
     'items': items.map((e) => e.toJson()).toList(),
     'folders': folders.map((e) => e.toJson()).toList(),
     'deletedIds': deletedIds.length > 400 ? deletedIds.sublist(deletedIds.length - 400) : deletedIds,
+    'deletedFolders': deletedFolders,
     'updatedAt': localUpdatedAt,
     if (includeAccount) 'user': {'name': userName, 'email': userEmail, 'guest': guest, 'onboarded': onboarded},
     if (includeAccount) 'notes': notes.map((e) => e.toJson()).toList(),
@@ -744,6 +788,9 @@ class AppStore extends ChangeNotifier {
     items = ((j['items'] as List?) ?? []).whereType<Map>().map((m) => Item.fromJson(m.cast<String, dynamic>())).toList();
     final fs = ((j['folders'] as List?) ?? []).whereType<Map>().map((m) => Folder.fromJson(m.cast<String, dynamic>())).toList();
     if (fs.isNotEmpty) folders = fs;
+    deletedFolders = {};
+    _mergeFolderTombs(j['deletedFolders']);
+    folders.removeWhere(_folderGone);
     ensureDefaultFolders();
     deletedIds = ((j['deletedIds'] as List?) ?? []).map((e) => '$e').toList();
     localUpdatedAt = (j['updatedAt'] as num?)?.toInt() ?? 0;
@@ -818,8 +865,15 @@ class AppStore extends ChangeNotifier {
     items.removeWhere((i) => rDeleted.contains(i.id));
     if (items.length != before) changed = true;
 
+    final tombsBefore = deletedFolders.length;
+    _mergeFolderTombs(r['deletedFolders']);
+    if (deletedFolders.length != tombsBefore) changed = true;
+    final foldersBefore = folders.length;
+    folders.removeWhere(_folderGone);
+    if (folders.length != foldersBefore) changed = true;
     for (final m in ((r['folders'] as List?) ?? []).whereType<Map>()) {
       final rf = Folder.fromJson(m.cast<String, dynamic>());
+      if (_folderGone(rf)) continue;
       final lf = folderNamed(rf.name);
       if (lf == null) {
         folders.add(rf);

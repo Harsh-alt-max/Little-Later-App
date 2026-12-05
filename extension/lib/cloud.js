@@ -11,9 +11,17 @@ const DEFAULT_FOLDERS = [
   { name: 'Hobby', kind: 'hobby', icon: 'folder', collab: false },
   { name: 'Random', kind: 'random', icon: 'folder', collab: false },
 ];
-function withDefaults(folders) {
-  const out = Array.isArray(folders) ? [...folders] : [];
-  for (const d of DEFAULT_FOLDERS) if (!out.some((f) => String(f.name).toLowerCase() === d.name.toLowerCase())) out.push({ ...d });
+// A folder deleted in the app stays deleted: its name sits in
+// deletedFolders with the time, and only a folder made later survives.
+function gone(f, tombs) {
+  const t = tombs && tombs[String(f.name).toLowerCase()];
+  return t != null && (Number(f.at) || 0) <= t;
+}
+function withDefaults(folders, tombs) {
+  const out = (Array.isArray(folders) ? folders : []).filter((f) => !gone(f, tombs));
+  // Work, Hobby and Random only for a brand-new account, never added back.
+  if (!out.length) for (const d of DEFAULT_FOLDERS) if (!gone(d, tombs)) out.push({ ...d });
+  if (!out.length) out.push({ ...DEFAULT_FOLDERS[2] });
   return out;
 }
 
@@ -92,7 +100,7 @@ export async function load() {
   const s = await token();
   const doc = await getDoc(userPath(s.email));
   const p = parse(doc?.data?.backupPayload);
-  const folders = withDefaults(p.folders);
+  const folders = withDefaults(p.folders, p.deletedFolders);
   const deleted = new Set((p.deletedIds || []).map(String));
   const items = (p.items || []).filter((i) => !deleted.has(String(i.id)) && !i.msg);
   const name = doc?.data?.name || s.name || s.email.split('@')[0];
@@ -137,9 +145,13 @@ export async function saveLink({ url, title, thumbnail = '', note = '', folder, 
   await update(userPath(s.email), (data) => {
     const p = parse(data?.backupPayload);
     p.items = Array.isArray(p.items) ? p.items : [];
-    p.folders = withDefaults(p.folders);
+    p.folders = Array.isArray(p.folders) ? p.folders : [];
     p.deletedIds = Array.isArray(p.deletedIds) ? p.deletedIds : [];
-    if (folder && !p.folders.some((f) => String(f.name).toLowerCase() === folder.name.toLowerCase())) p.folders.push(folder);
+    if (folder && !p.folders.some((f) => String(f.name).toLowerCase() === folder.name.toLowerCase())) {
+      // Saving into a folder that isn't there (new, or deleted in the app) makes it again.
+      p.folders.push({ ...folder, at: now });
+      if (p.deletedFolders) delete p.deletedFolders[String(folder.name).toLowerCase()];
+    }
     p.items.unshift(item);
     const body = JSON.stringify(p);
     if (body.length > 880000) throw new CloudError('Your account is full. Delete some old saves in the app.');

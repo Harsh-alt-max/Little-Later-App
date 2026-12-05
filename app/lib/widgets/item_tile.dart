@@ -184,7 +184,7 @@ class _ItemTileState extends State<ItemTile> with SingleTickerProviderStateMixin
                                             color: tk.done ? ll.blue : Colors.transparent,
                                             border: Border.all(color: tk.done ? ll.blue : ll.inkMix(.25), width: 1.6),
                                           ),
-                                          child: tk.done ? const Center(child: LLIcon('check', size: 12, color: Colors.white, stroke: 3)) : null,
+                                          child: tk.done ? Center(child: LLIcon('check', size: 12, color: ll.onInk, stroke: 3)) : null,
                                         ),
                                         const SizedBox(width: 10),
                                         Expanded(
@@ -219,7 +219,7 @@ class _ItemTileState extends State<ItemTile> with SingleTickerProviderStateMixin
 
   Widget _qa(LL ll, String icon, String label, VoidCallback onTap, {bool pri = false, bool del = false}) {
     final fg = pri
-        ? Colors.white
+        ? ll.onInk
         : del
         ? (ll.dark ? LL.danger : const Color(0xFFD0453F))
         : ll.ink2;
@@ -498,7 +498,7 @@ class ItemCard extends StatelessWidget {
                             color: tk.done ? ll.blue : Colors.transparent,
                             border: Border.all(color: tk.done ? ll.blue : ll.ink3, width: 1.6),
                           ),
-                          child: tk.done ? const LLIcon('check', size: 12, color: Colors.white) : null,
+                          child: tk.done ? LLIcon('check', size: 12, color: ll.onInk) : null,
                         ),
                         const SizedBox(width: 8),
                         Expanded(

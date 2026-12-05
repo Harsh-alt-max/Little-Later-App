@@ -418,31 +418,11 @@ class _FocusState extends State<_Focus> with TickerProviderStateMixin {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (link || it.thumbnail.isNotEmpty)
-                            Stack(
-                              children: [
-                                Cover2(item: it, height: 180, radius: 22),
-                                if (link)
-                                  Positioned(
-                                    left: 12,
-                                    bottom: 12,
-                                    child: Tap(
-                                      onTap: () => openUrl(s, it),
-                                      child: Container(
-                                        height: 30,
-                                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: .45), borderRadius: BorderRadius.circular(99)),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const LLIcon('play', size: 12, color: Colors.white, stroke: 2.6),
-                                            const SizedBox(width: 6),
-                                            Text('Open', style: t(13, FontWeight.w600, Colors.white)),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                            // The whole picture opens the link; the Open button below says so.
+                            Tap(
+                              scale: .99,
+                              onTap: link ? () => openUrl(s, it) : null,
+                              child: Cover2(item: it, width: double.infinity, height: 180, radius: 22),
                             )
                           else
                             Container(

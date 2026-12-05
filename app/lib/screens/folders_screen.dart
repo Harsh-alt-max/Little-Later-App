@@ -549,7 +549,7 @@ class _FolderDetailState extends State<FolderDetail> {
     }
     if (a == 'del' && mounted) {
       final n = s.store.folderCount(f.name);
-      if (n > 0 && !await confirmSheet(context, title: 'Delete “${f.name}”?', body: 'The $n idea${n == 1 ? '' : 's'} inside stay in Saved, without a folder.', yes: 'Delete folder')) return;
+      if (n > 0 && !await confirmSheet(context, title: 'Delete “${f.name}”?', body: 'The $n thing${n == 1 ? '' : 's'} inside stay${n == 1 ? 's' : ''} in Saved.', yes: 'Delete folder')) return;
       final undo = s.store.deleteFolder(f);
       widget.onBack();
       s.toast.show('Deleted “${shortText(f.name)}”', undo: undo);
@@ -696,7 +696,7 @@ class _FolderDetailState extends State<FolderDetail> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      st.isMuted(f) ? 'Muted. Reminders here won’t ping you.' : 'Reminders here ping everyone in the group. They only show inside this group.',
+                                      st.isMuted(f) ? 'Muted. Reminders here won’t ping you.' : 'Reminders here ping everyone in the group.',
                                       style: t(13, FontWeight.w400, ll.ink2),
                                     ),
                                   ),
@@ -711,13 +711,7 @@ class _FolderDetailState extends State<FolderDetail> {
                             )
                           else ...[
                             const Padding(padding: EdgeInsets.only(bottom: 12), child: Align(alignment: Alignment.centerRight, child: ViewSwitch())),
-                            Transform.translate(
-                              offset: const Offset(-20, 0),
-                              child: SizedBox(
-                                width: MediaQuery.sizeOf(context).width,
-                                child: v2.ItemsView(items: its, view: st.viewMode, inFolder: true, by: f.collab),
-                              ),
-                            ),
+                            v2.ItemsView(items: its, view: st.viewMode, inFolder: true, by: f.collab, inset: 0),
                           ],
                           const SizedBox(height: 14),
                           Tap(
@@ -909,8 +903,9 @@ class _Chat extends StatelessWidget {
   Widget _bubble(BuildContext context, LL ll, Item it, bool me, DateTime d) {
     final who = name(it);
     final msg = it.extra['msg'] == true;
-    final fg = me ? Colors.white : ll.ink;
-    final sub = me ? Colors.white.withValues(alpha: .72) : ll.ink3;
+    final fg = me
+ ? ll.onInk : ll.ink;
+    final sub = me ? ll.onInk.withValues(alpha: .72) : ll.ink3;
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -924,7 +919,7 @@ class _Chat extends StatelessWidget {
           Container(
             margin: const EdgeInsets.only(bottom: 6),
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: me ? Colors.white.withValues(alpha: .14) : ll.surface2, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: me ? ll.onInk.withValues(alpha: .14) : ll.surface2, borderRadius: BorderRadius.circular(14)),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

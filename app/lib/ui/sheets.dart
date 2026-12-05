@@ -176,7 +176,8 @@ Future<void> notesSheet(BuildContext context) => showLLSheet(context, (ctx) {
                     Navigator.of(ctx).pop();
                     s.app.openReminder(it);
                   }),
-                for (final nt in st.notes.take(30))
+                // A due item shows once: live above, not again as an old note.
+                for (final nt in st.notes.where((x) => x.itemId.isEmpty || !due.any((d) => d.id == x.itemId)).take(30))
                   _NoteRow(
                     icon: nt.icon == 'spark' ? 'star' : nt.icon == 'users' || nt.icon == 'folder' ? 'users' : nt.icon,
                     text: nt.text,

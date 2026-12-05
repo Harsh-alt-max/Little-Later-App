@@ -262,7 +262,7 @@ async function doSave() {
     const { cache } = await chrome.storage.local.get('cache');
     if (cache) await chrome.storage.local.set({ cache: { ...cache, items: [saved, ...(cache.items || [])].slice(0, 5) } });
     await chrome.storage.local.set({ lastFolder: state.folder?.name || '' });
-    const where = `It’s in ${state.folder ? state.folder.name : 'Random'}`;
+    const where = state.folder ? `It’s in ${state.folder.name}` : 'Saved';
     $('done-title').textContent = 'Saved!';
     const lab = state.at ? dayLabel(state.at) : '';
     const day = lab === 'Today' ? 'today' : lab === 'Tomorrow' ? 'tomorrow' : `on ${lab}`;
