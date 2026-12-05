@@ -107,8 +107,6 @@ class AppStore extends ChangeNotifier {
   bool darkTheme = false; // Sky light by default; dark lives in Profile
   bool haptics = true;
   bool notifOn = true;
-  /// Send anonymous usage counts (Profile → Usage stats).
-  bool statsOn = true;
   bool quietOn = true;
   int morningHour = 9;
   int quietFrom = 23;
@@ -643,13 +641,12 @@ class AppStore extends ChangeNotifier {
     _save();
   }
 
-  void setPrefs({bool? stats, bool? dark, bool? haptic, bool? notif, bool? quiet, int? morning, String? name, int? qFrom, int? qTo, String? view, int? tune, bool? vibe}) {
+  void setPrefs({bool? dark, bool? haptic, bool? notif, bool? quiet, int? morning, String? name, int? qFrom, int? qTo, String? view, int? tune, bool? vibe}) {
     if (view != null) viewMode = view;
     if (tune != null) tone = tune;
     if (vibe != null) strongVibe = vibe;
     if (dark != null) darkTheme = dark;
     if (haptic != null) haptics = haptic;
-    if (stats != null) statsOn = stats;
     if (notif != null) notifOn = notif;
     if (quiet != null) quietOn = quiet;
     if (morning != null) morningHour = morning;
@@ -757,7 +754,6 @@ class AppStore extends ChangeNotifier {
       'dark': darkTheme,
       'sky': darkTheme ? 'dark' : 'light',
       'haptics': haptics,
-      'stats': statsOn,
       'notif': notifOn,
       'quiet': quietOn,
       'morningHour': morningHour,
@@ -819,7 +815,6 @@ class AppStore extends ChangeNotifier {
     // choice has its own key.
     darkTheme = p['sky'] == 'dark';
     haptics = p['haptics'] != false;
-    statsOn = p['stats'] != false;
     notifOn = p['notif'] != false;
     quietOn = p['quiet'] != false;
     morningHour = (p['morningHour'] as num?)?.toInt() ?? 9;

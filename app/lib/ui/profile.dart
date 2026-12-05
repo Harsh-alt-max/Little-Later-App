@@ -126,7 +126,6 @@ class ProfileView extends StatelessWidget {
               SetRow(icon: 'quiet', title: 'Quiet hours', sub: st.quietOn ? quietLabel(st) : null, trailing: Toggle(on: st.quietOn, onTap: () => st.setQuiet(on: !st.quietOn)), onTap: () => quietSheet(context)),
             ]),
             Group(children: [
-              SetRow(icon: 'spark', title: 'Usage stats', sub: 'Anonymous counts, no content', trailing: Toggle(on: st.statsOn, onTap: () => st.setPrefs(stats: !st.statsOn)), onTap: () => st.setPrefs(stats: !st.statsOn)),
               SetRow(icon: 'chrome', title: 'Chrome extension', onTap: () => launchUrl(Uri.parse(siteUrl), mode: LaunchMode.externalApplication)),
               SetRow(
                 icon: 'mail',
@@ -160,7 +159,7 @@ class ProfileView extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 20),
-            Center(child: Mono('Little Later 3.0.4', color: ll.ink3)),
+            Center(child: Mono('Little Later 3.0.5', color: ll.ink3)),
           ],
         );
       },
