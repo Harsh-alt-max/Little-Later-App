@@ -52,7 +52,48 @@ service cloud.firestore {
       allow list, delete: if false;
     }
 
-    // 5. Everything else is closed
+    // 5. Website: iPhone (and other) waitlist. Anyone can add their email;
+    //    nobody can read, change or delete it from the web (only you, in
+    //    the Firebase console).
+    match /waitlist/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'platform', 'source', 'ts'])
+        && request.resource.data.keys().hasAll(['email', 'platform', 'ts'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 120
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && request.resource.data.platform in ['ios', 'android', 'desktop']
+        && (!('source' in request.resource.data) || (request.resource.data.source is string && request.resource.data.source.size() <= 40))
+        && request.resource.data.ts == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // 6. Website: anonymous counts by device (no names, no emails, no IDs).
+    //    "total" and one doc per day ("d20261205"). Each write may only add
+    //    1 to one known counter. Counts are public to read.
+    function counterNames() {
+      return ['visit_ios', 'visit_android', 'visit_desktop',
+              'apk_ios', 'apk_android', 'apk_desktop',
+              'chrome_ios', 'chrome_android', 'chrome_desktop',
+              'preview_ios', 'preview_android', 'preview_desktop',
+              'waitlist_ios', 'waitlist_android', 'waitlist_desktop'];
+    }
+    function sumOf(m) {
+      return m.get('visit_ios', 0) + m.get('visit_android', 0) + m.get('visit_desktop', 0) + m.get('apk_ios', 0) + m.get('apk_android', 0) + m.get('apk_desktop', 0) + m.get('chrome_ios', 0) + m.get('chrome_android', 0) + m.get('chrome_desktop', 0) + m.get('preview_ios', 0) + m.get('preview_android', 0) + m.get('preview_desktop', 0) + m.get('waitlist_ios', 0) + m.get('waitlist_android', 0) + m.get('waitlist_desktop', 0);
+    }
+    // Exactly one known counter changed, and the total went up by one.
+    function addsOne(old) {
+      return request.resource.data.diff(old).affectedKeys().size() == 1
+        && request.resource.data.keys().hasOnly(counterNames())
+        && sumOf(request.resource.data) == sumOf(old) + 1;
+    }
+    match /site_stats/{statId} {
+      allow get: if true;
+      allow create: if statId.matches('^(total|d[0-9]{8})$') && addsOne({});
+      allow update: if statId.matches('^(total|d[0-9]{8})$') && addsOne(resource.data);
+      allow list, delete: if false;
+    }
+
+    // 7. Everything else is closed
     match /{document=**} {
       allow read, write: if false;
     }
