@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Little Later · Numbers</title>
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:Geist;font-weight:400;src:url(fonts/Geist-Regular.woff2) format('woff2')}
+@font-face{font-family:Geist;font-weight:600;src:url(fonts/Geist-SemiBold.woff2) format('woff2')}
+:root{--bg:#f4f6fb;--surface:#fff;--line:rgba(20,32,58,.08);--ink:#14203a;--ink2:rgba(20,32,58,.66);--ink3:rgba(20,32,58,.46);--ios:#14203a;--and:#2f78d0;--desk:#a9ceff}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 Geist,system-ui,sans-serif;padding:40px 20px 80px}
+main{max-width:920px;margin:0 auto}
+h1{font:600 48px/1 Geist,sans-serif;letter-spacing:-.045em}
+.sub{color:var(--ink2);margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:32px}
+.card{background:var(--surface);border-radius:24px;padding:22px;box-shadow:inset 0 0 0 1px var(--line)}
+.card h2{font-size:13px;font-weight:600;color:var(--ink3);letter-spacing:.04em;text-transform:uppercase}
+.big{font:600 44px/1 Geist,sans-serif;letter-spacing:-.04em;margin-top:10px}
+.rows{margin-top:14px;display:grid;gap:8px}
+.r{display:grid;grid-template-columns:80px 1fr 48px;align-items:center;gap:10px;font-size:14px}
+.r .bar{height:10px;border-radius:9px;background:rgba(20,32,58,.06);overflow:hidden}
+.r .bar i{display:block;height:100%;border-radius:9px}
+.r b{text-align:right;font-weight:600}
+.wide{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+th,td{padding:9px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--ink3);font-size:12.5px}
+.note{color:var(--ink3);font-size:13.5px;margin-top:24px;max-width:46em}
+.note a{color:var(--and)}
+@media(max-width:760px){.grid{grid-template-columns:1fr}h1{font-size:38px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Who’s showing up</h1>
+  <p class="sub" id="when">Loading…</p>
+  <div class="grid" id="cards"></div>
+  <p class="note">Counts are anonymous: one visit per browser per day, and one tap per download button. No names, no cookies. Waitlist emails are only in the Firebase console: <a href="https://console.firebase.google.com/project/littlelater-61969/firestore/data/~2Fwaitlist" target="_blank" rel="noopener">Firestore → waitlist</a>.</p>
+</main>
+<script>
+(async () => {
+  const B = 'https://firestore.googleapis.com/v1/projects/littlelater-61969/databases/(default)/documents/site_stats/';
+  const P = [['ios', 'iPhone', 'var(--ios)'], ['android', 'Android', 'var(--and)'], ['desktop', 'Computer', 'var(--desk)']];
+  const K = [['visit', 'Visitors'], ['apk', 'APK downloads'], ['waitlist', 'iPhone waitlist'], ['chrome', 'Extension downloads'], ['preview', 'Tried in browser']];
+  const get = async (id) => { try { const r = await fetch(B + id); if (!r.ok) return {}; const j = await r.json(); const o = {}; for (const [k, v] of Object.entries(j.fields || {})) o[k] = +(v.integerValue || 0); return o; } catch (_) { return {}; } };
+  const total = await get('total');
+  const days = [];
+  for (let i = 13; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); days.push([d, 'd' + d.toISOString().slice(0, 10).replace(/-/g, '')]); }
+  const perDay = await Promise.all(days.map(([, id]) => get(id)));
+  const sum = (o, k) => P.reduce((a, [p]) => a + (o[k + '_' + p] || 0), 0);
+  const cards = document.getElementById('cards');
+  for (const [k, label] of K) {
+    const all = sum(total, k);
+    const max = Math.max(1, ...P.map(([p]) => total[k + '_' + p] || 0));
+    const c = document.createElement('div'); c.className = 'card' + (k === 'visit' ? ' wide' : '');
+    c.innerHTML = `<h2>${label}</h2><div class="big">${all}</div><div class="rows">` + P.map(([p, n, col]) => {
+      const v = total[k + '_' + p] || 0;
+      return `<div class="r"><span>${n}</span><span class="bar"><i style="width:${(v / max) * 100}%;background:${col}"></i></span><b>${v}</b></div>`;
+    }).join('') + '</div>';
+    cards.append(c);
+  }
+  const t = document.createElement('div'); t.className = 'card wide';
+  t.innerHTML = '<h2>Last 14 days · visitors</h2><table><tr><th>Day</th>' + P.map(([, n]) => `<th>${n}</th>`).join('') + '<th>APK</th><th>Waitlist</th></tr>' +
+    days.map(([d], i) => { const o = perDay[i]; return `<tr><td>${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</td>` + P.map(([p]) => `<td>${o['visit_' + p] || 0}</td>`).join('') + `<td>${sum(o, 'apk')}</td><td>${sum(o, 'waitlist')}</td></tr>`; }).reverse().join('') + '</table>';
+  cards.append(t);
+  document.getElementById('when').textContent = 'Since counting began · updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+})();
+</script>
+</body>
+</html>
