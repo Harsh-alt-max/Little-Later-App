@@ -8,6 +8,7 @@ import '../data/store.dart';
 import '../theme/tokens.dart';
 import 'actions.dart';
 import 'kit.dart';
+import '../services/stats.dart';
 
 class Draft {
   Draft(this.title, {this.when, this.repeat = const [], this.todo = false});
@@ -49,6 +50,7 @@ String _when(DateTime d) => '${fmtDay(d)}, ${fmtT(d)}';
 
 /// Save the rows. Returns the toast line.
 String addDrafts(AppScope s, List<Draft> rows, {required String mode, required String listTitle, String folder = ''}) {
+  Stats.event('voice_added', {'count': rows.length});
   final st = s.store;
   final made = <Item>[];
   if (mode == 'list') {

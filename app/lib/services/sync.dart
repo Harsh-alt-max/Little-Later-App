@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
+import 'stats.dart';
 
 /// Cloud sync with the same Firestore layout as v1.2:
 ///   /users/{email}         { name, email, backupPayload: json, lastSeenAt }
@@ -438,6 +439,7 @@ class SyncService {
       final rnd = List.generate(6, (_) => 'abcdefghijklmnopqrstuvwxyz0123456789'[math.Random.secure().nextInt(36)]).join();
       f.collabId = 'cf_${slug}_$rnd';
       f.collab = true;
+      Stats.event('folder_shared');
       f.extra['ownerEmail'] = _email;
       f.extra['ownerName'] = store.userName;
       f.extra['collaborators'] = [];
@@ -451,6 +453,7 @@ class SyncService {
 
   /// Join a shared folder from an invite link. Returns an error message or null.
   Future<String?> join(String cid, {String name = '', String by = ''}) async {
+    Stats.event('folder_joined');
     if (_email.isEmpty) return 'Sign in to join shared folders.';
     if (!RegExp(r'^cf_[a-z0-9_]+$').hasMatch(cid)) return 'That invite link looks broken.';
     if (_folderFor(cid) != null) return null;

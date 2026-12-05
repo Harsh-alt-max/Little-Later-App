@@ -8,6 +8,7 @@ import 'share_app.dart';
 import 'config.dart';
 import 'data/store.dart';
 import 'screens/save_sheet.dart';
+import 'services/analytics.dart';
 import 'services/auth.dart';
 import 'services/haptics.dart';
 import 'services/reminders.dart';
@@ -23,6 +24,7 @@ Future<({AppStore store, bool firebase})> _boot() async {
     firebase = true;
   } catch (_) {}
   final store = await AppStore.load(demo: kDemo);
+  if (firebase) await startAnalytics(store);
   Haptics.enabled = store.haptics;
   store.addListener(() => Haptics.enabled = store.haptics);
   shareText = (text) => SharePlus.instance.share(ShareParams(text: text));

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../mascot/mascot_svg.dart';
 import 'models.dart';
 import 'titles.dart';
+import '../services/stats.dart';
 
 class Level {
   const Level(this.n, this.name, this.min);
@@ -106,6 +107,8 @@ class AppStore extends ChangeNotifier {
   bool darkTheme = false; // Sky light by default; dark lives in Profile
   bool haptics = true;
   bool notifOn = true;
+  /// Send anonymous usage counts (Profile → Usage stats).
+  bool statsOn = true;
   bool quietOn = true;
   int morningHour = 9;
   int quietFrom = 23;
@@ -286,6 +289,7 @@ class AppStore extends ChangeNotifier {
 
   void addItem(Item it) {
     items.insert(0, it);
+    Stats.event('item_saved', {'kind': it.kind == ItemKind.todoList ? 'todo' : it.kind.name, 'has_time': it.whenTs > 0 ? 1 : 0});
     _save();
   }
 
@@ -332,6 +336,7 @@ class AppStore extends ChangeNotifier {
 
   VoidCallback complete(String id) {
     final it = byId(id)!;
+    Stats.event('item_done', {'kind': it.kind == ItemKind.todoList ? 'todo' : it.kind.name});
     _rollover();
     final n = now();
     final wasToday = it.whenTs > 0 && it.whenTs < DateTime(n.year, n.month, n.day + 1).millisecondsSinceEpoch;
@@ -638,12 +643,13 @@ class AppStore extends ChangeNotifier {
     _save();
   }
 
-  void setPrefs({bool? dark, bool? haptic, bool? notif, bool? quiet, int? morning, String? name, int? qFrom, int? qTo, String? view, int? tune, bool? vibe}) {
+  void setPrefs({bool? stats, bool? dark, bool? haptic, bool? notif, bool? quiet, int? morning, String? name, int? qFrom, int? qTo, String? view, int? tune, bool? vibe}) {
     if (view != null) viewMode = view;
     if (tune != null) tone = tune;
     if (vibe != null) strongVibe = vibe;
     if (dark != null) darkTheme = dark;
     if (haptic != null) haptics = haptic;
+    if (stats != null) statsOn = stats;
     if (notif != null) notifOn = notif;
     if (quiet != null) quietOn = quiet;
     if (morning != null) morningHour = morning;
@@ -751,6 +757,7 @@ class AppStore extends ChangeNotifier {
       'dark': darkTheme,
       'sky': darkTheme ? 'dark' : 'light',
       'haptics': haptics,
+      'stats': statsOn,
       'notif': notifOn,
       'quiet': quietOn,
       'morningHour': morningHour,
@@ -812,6 +819,7 @@ class AppStore extends ChangeNotifier {
     // choice has its own key.
     darkTheme = p['sky'] == 'dark';
     haptics = p['haptics'] != false;
+    statsOn = p['stats'] != false;
     notifOn = p['notif'] != false;
     quietOn = p['quiet'] != false;
     morningHour = (p['morningHour'] as num?)?.toInt() ?? 9;
