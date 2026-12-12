@@ -348,6 +348,8 @@ class SaveBodyState extends State<SaveBody> {
   String? _photo;
   String? _splitMode;
   bool _saving = false;
+  /// Share window: Save was tapped and it's stored; the button shows a tick.
+  bool _done = false;
 
   @override
   void initState() {
@@ -545,7 +547,15 @@ class SaveBodyState extends State<SaveBody> {
     st.addItem(it);
     if (it.kind == ItemKind.link) st.markLinkSaved(it);
     Haptics.medium();
-    if (widget.onSaved != null) await widget.onSaved!();
+    if (widget.onSaved != null) {
+      // Share window: it's saved on the phone already. Show the tick, give
+      // the cloud a moment to catch up, then close, never more than ~1.5 s.
+      setState(() => _done = true);
+      await Future.wait([
+        Future<void>.delayed(const Duration(milliseconds: 650)),
+        widget.onSaved!().timeout(const Duration(milliseconds: 1500), onTimeout: () {}).catchError((_) {}),
+      ]);
+    }
     await widget.onClose();
     s.app.gain(5);
     final g = _folder.isEmpty ? null : st.folderNamed(_folder);
@@ -666,7 +676,7 @@ class SaveBodyState extends State<SaveBody> {
                   if (u.isNotEmpty) _setLink(u);
                 },
                 style: t(15, FontWeight.w500, ll.ink),
-                decoration: InputDecoration.collapsed(hintText: widget.fromBar ? 'Paste a link or type a reminder' : 'Paste a link', hintStyle: t(15, FontWeight.w500, ll.ink3)),
+                decoration: InputDecoration.collapsed(hintText: widget.fromBar ? 'Add a link, reminder or to-do' : 'Paste a link', hintStyle: t(15, FontWeight.w500, ll.ink3)),
               ),
             ),
             Tap(
@@ -812,12 +822,15 @@ class SaveBodyState extends State<SaveBody> {
           opacity: off ? .35 : 1,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SheetLabel('Repeat'),
-            Wrap(spacing: 8, runSpacing: 8, children: [
+            SizedBox(
+              height: 40,
+              child: ListView(scrollDirection: Axis.horizontal, children: [
               PillChip(label: 'Once', on: _repeat.isEmpty && !_pickDays, onTap: () => setState(() => [_repeat = [], _pickDays = false])),
               PillChip(label: 'Every day', on: _repeat.length == 7, onTap: () => setState(() => [_repeat = [1, 2, 3, 4, 5, 6, 7], _pickDays = false])),
               PillChip(label: 'Mon–Fri', on: !_pickDays && _repeat.length == 5, onTap: () => setState(() => [_repeat = [1, 2, 3, 4, 5], _pickDays = false])),
               PillChip(label: 'Pick days', on: _pickDays, onTap: () => setState(() => [_pickDays = true, if (_repeat.isEmpty || _repeat.length == 7) _repeat = [AppStore.now().weekday]])),
-            ]),
+              ].expand((w) => [w, const SizedBox(width: 8)]).toList()..removeLast()),
+            ),
             if (_pickDays)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -923,11 +936,43 @@ class SaveBodyState extends State<SaveBody> {
       Row(children: [
         GhostBtn(label: 'Cancel', onTap: widget.onClose),
         const SizedBox(width: 8),
-        Expanded(child: AccentBtn(label: saveLabel, enabled: canSave, onTap: _save)),
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOut,
+            child: _done ? const _SavedTick(key: ValueKey('done')) : AccentBtn(key: const ValueKey('save'), label: saveLabel, enabled: canSave, onTap: _save),
+          ),
+        ),
       ]),
     ]);
 
     return SheetFrame(child: body);
+  }
+}
+
+/// The Save button after tapping: a tick springs in with "Saved".
+class _SavedTick extends StatelessWidget {
+  const _SavedTick({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final ll = LL.of(context);
+    return Container(
+      height: 52,
+      decoration: BoxDecoration(color: ll.blue, borderRadius: BorderRadius.circular(99)),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 520),
+        curve: const Cubic(.34, 1.5, .5, 1),
+        builder: (_, v, _) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Transform.scale(
+            scale: v.clamp(0, 1.4),
+            child: Transform.rotate(angle: (1 - v) * -.6, child: LLIcon('check', size: 20, color: ll.onAccent, stroke: 2.6)),
+          ),
+          const SizedBox(width: 8),
+          Opacity(opacity: v.clamp(0, 1), child: Text('Saved', style: t(15, FontWeight.w600, ll.onAccent))),
+        ]),
+      ),
+    );
   }
 }
 

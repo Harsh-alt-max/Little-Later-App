@@ -28,6 +28,7 @@ const Map<String, String> kIconPaths = {
   'sliders': '<path d="M7 4v6M7 14v6M17 4v3M17 11v9M4 10h6M14 7h6"/>',
   'link': '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',
   'check': '<path d="m5.5 12.5 4 4 9-9"/>',
+  'insta': '<rect x="3.8" y="3.8" width="16.4" height="16.4" rx="5"/><circle cx="12" cy="12" r="3.8"/><circle cx="16.9" cy="7.1" r=".5"/>',
   'snooze': '<circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.2 1.4M5 4.5 3 6.5M19 4.5l2 2"/>',
   'arrow': '<path d="M7 17 17 7M9 7h8v8"/>',
   'right': '<path d="M5 12h14M13 6l6 6-6 6"/>',

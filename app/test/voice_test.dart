@@ -62,7 +62,7 @@ void main() {
     final store = demoStore();
     await pumpApp(tester, store);
     final before = store.items.length;
-    openVoice(tester.element(find.text('Paste a link or type a reminder')));
+    openVoice(tester.element(find.text('Add a link, reminder or to-do')));
     await settle(tester, 800);
     expect(fake.listens, 1);
 
@@ -109,7 +109,7 @@ void main() {
     final fake = recogniser..listens = 0;
     final store = demoStore();
     await pumpApp(tester, store);
-    openVoice(tester.element(find.text('Paste a link or type a reminder')));
+    openVoice(tester.element(find.text('Add a link, reminder or to-do')));
     await settle(tester, 800);
     expect(fake.listens, 1);
 
@@ -146,7 +146,7 @@ void main() {
     final store = demoStore();
     await pumpApp(tester, store);
     final before = store.items.length;
-    openVoice(tester.element(find.text('Paste a link or type a reminder')));
+    openVoice(tester.element(find.text('Add a link, reminder or to-do')));
     await settle(tester, 800);
 
     // Say two things, then fix the second by hand.
@@ -201,7 +201,7 @@ void main() {
     recogniser.listens = 0;
     final store = demoStore();
     await pumpApp(tester, store);
-    openVoice(tester.element(find.text('Paste a link or type a reminder')));
+    openVoice(tester.element(find.text('Add a link, reminder or to-do')));
     await settle(tester, 800);
     await tester.tap(find.bySemanticsLabel('Pause the mic'));
     await settle(tester, 400);

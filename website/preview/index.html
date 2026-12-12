@@ -51,10 +51,12 @@ html,body{height:100%;background:#f1f5fb radial-gradient(60% 55% at 15% 0%,#d6e5
       <li><span>Tap the <b>mic</b> and talk in English or Hindi. Each row can be a <b>Reminder</b> or a <b>To-do</b>; tap a row to fix it, <b>+</b> to add one.</span></li>
       <li><span>The <b>four squares</b> open Saved, Folders, Profile and Notifications. Saved and folders have <b>list, grid and big</b> views.</span></li>
       <li><span>The <b>logo</b> opens Lil’s journey: streak, hearts, outfits to try on and buy, and a new name for Lil.</span></li>
+      <li><span><b>See the Share screen</b> shows the card that opens when you share a reel from Instagram: pick a time and folder, tap <b>Save</b>.</span></li>
       <li><span><b>Dark mode</b> is in Profile. “Goa trip” is a shared folder with chat.</span></li>
     </ol>
     <div class="btns">
       <button class="btn a" id="ring">See a reminder go off</button>
+      <button class="btn g" id="share">See the Share screen</button>
       <button class="btn g" id="welcome">See onboarding</button>
       <button class="btn g" id="again">Start over</button>
     </div>
@@ -71,6 +73,7 @@ f.src = 'app/?v=' + Date.now();
 f.addEventListener('load', () => setTimeout(() => document.getElementById('loading').classList.add('off'), 1200));
 document.getElementById('ring').onclick = () => f.contentWindow.postMessage('ll-ring', '*');
 document.getElementById('welcome').onclick = () => { document.getElementById('loading').classList.remove('off'); f.src = 'app/?onboarding=1&t=' + Date.now(); };
+document.getElementById('share').onclick = () => { document.getElementById('loading').classList.remove('off'); f.src = 'app/?share=1&t=' + Date.now(); };
 document.getElementById('again').onclick = () => { document.getElementById('loading').classList.remove('off'); f.src = 'app/?' + Date.now(); };
 </script>
 </body>

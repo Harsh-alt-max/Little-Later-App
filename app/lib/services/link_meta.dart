@@ -26,8 +26,13 @@ String? _meta(String body, String prop) {
   return a ?? RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']$prop["\']', caseSensitive: false).firstMatch(body)?.group(1);
 }
 
+/// Browser preview only: canned titles and pictures (a browser can't read
+/// other sites' pages).
+Future<LinkMeta> Function(String url)? metaOverride;
+
 /// Page title and cover image (YouTube thumbnail, og:image or twitter:image).
 Future<LinkMeta> fetchMeta(String url) async {
+  if (metaOverride != null) return metaOverride!(url);
   try {
     final yt = youtubeId(url);
     if (yt != null) {

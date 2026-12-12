@@ -90,7 +90,7 @@ void main() {
       await shot(tester, '${look}_1_today');
 
       // Pull down: Lil peeks.
-      final g = await tester.startGesture(tester.getCenter(find.text('Paste a link or type a reminder')));
+      final g = await tester.startGesture(tester.getCenter(find.text('Add a link, reminder or to-do')));
       for (var i = 0; i < 12; i++) {
         await g.moveBy(const Offset(0, 22));
         await tester.pump(const Duration(milliseconds: 30));
@@ -101,7 +101,7 @@ void main() {
       await settle(tester, 800);
 
       // The Today bar grows into the save sheet.
-      await tester.tap(find.text('Paste a link or type a reminder'));
+      await tester.tap(find.text('Add a link, reminder or to-do'));
       await settle(tester, 600);
       await shot(tester, '${look}_2_save');
       await tester.enterText(find.byType(EditableText).first, 'dairy at 7 am and school at 10 pm');
@@ -121,7 +121,7 @@ void main() {
       }
 
       // To-do: steps sit under the title; pick a time; save without a reminder.
-      await tester.tap(find.text('Paste a link or type a reminder'));
+      await tester.tap(find.text('Add a link, reminder or to-do'));
       await settle(tester, 800);
       await tester.tap(find.text('To-do'));
       await settle(tester, 500);
@@ -165,7 +165,7 @@ void main() {
 
       // Full-screen reminder.
       final it = store.items.firstWhere((i) => i.kind == ItemKind.reminder && !i.isDone);
-      final ctx = tester.element(find.text('Paste a link or type a reminder'));
+      final ctx = tester.element(find.text('Add a link, reminder or to-do'));
       AppScope.of(ctx).app.openReminder(it);
       await settle(tester, 1200);
       expect(find.text('Did you do it?'), findsOneWidget);

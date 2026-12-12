@@ -152,10 +152,20 @@ class _LilCornerState extends State<LilCorner> {
                         })),
                       ],
                     ]),
-                    if (st.heartsReady > 0) ...[
-                      const SizedBox(height: 12),
-                      Text('Tap a glowing heart', style: t(13, FontWeight.w400, ll.ink3)),
-                    ],
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        st.heartsReady > 0
+                            ? 'Tap a glowing heart'
+                            : [
+                                '${st.hearts + st.heartsSpent} earned',
+                                if (st.heartsSpent > 0) '${st.heartsSpent} spent on outfits',
+                                if (st.nextMile != null) '+${st.heartsFor(st.nextMile!)} on day ${st.nextMile}',
+                              ].join(' · '),
+                        style: t(13, FontWeight.w400, ll.ink3),
+                      ),
+                    ),
                   ]),
                 ),
                 const SizedBox(height: 20),
@@ -260,7 +270,13 @@ class _LilCornerState extends State<LilCorner> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: AccentBtn(
-                            label: can ? 'Buy for $cost' : 'Keep your streak to earn more',
+                            label: can
+                                ? 'Buy for $cost'
+                                : st.heartsReady > 0
+                                    ? 'Collect your hearts first'
+                                    : st.nextMile != null
+                                        ? '+${st.heartsFor(st.nextMile!)} hearts on day ${st.nextMile}'
+                                        : 'Keep your streak going',
                             enabled: can,
                             onTap: () {
                               if (!st.unlock(i)) return;

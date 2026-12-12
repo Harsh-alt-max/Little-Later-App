@@ -156,7 +156,7 @@ class _TodayViewState extends State<TodayView> {
                                     children: [
                                       LLIcon('link', size: 18, color: ll.ink3),
                                       const SizedBox(width: 11),
-                                      Expanded(child: Text('Paste a link or type a reminder', maxLines: 1, overflow: TextOverflow.ellipsis, style: t(15, FontWeight.w400, ll.ink3))),
+                                      Expanded(child: Text('Add a link, reminder or to-do', maxLines: 1, overflow: TextOverflow.ellipsis, style: t(15, FontWeight.w400, ll.ink3))),
                                     ],
                                   ),
                                 ),

@@ -132,6 +132,7 @@ class ProfileView extends StatelessWidget {
                 title: 'Send feedback',
                 onTap: () => launchUrl(Uri(scheme: 'mailto', path: 'harshksingh100@gmail.com', query: 'subject=${Uri.encodeComponent('Little Later feedback')}'), mode: LaunchMode.externalApplication),
               ),
+              SetRow(icon: 'insta', title: 'Connect with us on Instagram', onTap: () => launchUrl(Uri.parse('https://www.instagram.com/littlelater_/'), mode: LaunchMode.externalApplication)),
               SetRow(icon: 'link', title: 'Save from other apps', onTap: () => s.toast.show('In any app, tap Share → Little Later')),
             ]),
             Group(children: [

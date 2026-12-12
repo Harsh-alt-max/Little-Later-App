@@ -275,6 +275,19 @@ class AppStore extends ChangeNotifier {
     return sum;
   }
 
+  /// Hearts that milestone [m] gives (day 3 → 3, day 5 → 2, day 10 → 5…).
+  int heartsFor(int m) {
+    var prev = 0;
+    for (final x in kMiles) {
+      if (x == m) return m - prev;
+      prev = x;
+    }
+    return 0;
+  }
+
+  /// Hearts spent on outfits so far.
+  int get heartsSpent => ownedOutfits.fold(0, (a, i) => a + (i < kOutfitCost.length ? kOutfitCost[i] : 0));
+
   int? get nextMile {
     for (final m in kMiles) {
       if (!collected.contains(m) && streak < m) return m;

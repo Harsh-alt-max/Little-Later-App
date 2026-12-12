@@ -1,14 +1,17 @@
 // Web demo of the real app for showing people: sample data, no account,
 // nothing is saved. Build: flutter build web -t lib/demo_main.dart
 import 'dart:js_interop';
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:web/web.dart' as web;
 
 import 'app.dart';
+import 'share_app.dart';
 import 'data/models.dart';
 import 'data/store.dart';
 import 'services/auth.dart';
+import 'services/link_meta.dart';
 import 'services/reminders.dart';
 import 'services/sync.dart';
 
@@ -44,6 +47,23 @@ void main() {
     goa.extra.addAll({'collabId': 'cf_demo', 'ownerEmail': 'harsh@example.com', 'ownerName': 'Harsh', 'collaborators': ['riya@example.com', 'aman@example.com']});
   }
   final reminders = Reminders(store);
+  // ?share=1: the card that opens when you share a reel from another app.
+  if (Uri.base.queryParameters['share'] == '1') {
+    metaOverride = (url) async {
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      return LinkMeta(title: 'Gift ideas he’ll love', image: Uri.base.resolve('../covers/d2.jpg').toString());
+    };
+    runApp(ShareApp(
+      store: store,
+      text: 'https://www.instagram.com/reel/C9cafesgoa/',
+      auth: AuthService(false),
+      sync: SyncService(store, enabled: false),
+      reminders: reminders,
+      demo: true,
+      backdrop: _ReelBackdrop(Uri.base.resolve('../covers/d2.jpg').toString()),
+    ));
+    return;
+  }
   // The preview page can ask for a reminder to "go off" (there are no real
   // notifications in a browser).
   web.window.addEventListener(
@@ -59,4 +79,18 @@ void main() {
     store: store,
     services: Services(auth: AuthService(false), sync: SyncService(store, enabled: false), reminders: reminders, platform: false),
   ));
+}
+
+/// A dark, blurred stand-in for the app you're sharing from.
+class _ReelBackdrop extends StatelessWidget {
+  const _ReelBackdrop(this.src);
+  final String src;
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        const ColoredBox(color: Color(0xFF0B0B0D)),
+        ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24), child: Image.network(src, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox())),
+        const DecoratedBox(
+          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x99000000), Color(0x22000000), Color(0xCC000000)])),
+        ),
+      ]);
 }

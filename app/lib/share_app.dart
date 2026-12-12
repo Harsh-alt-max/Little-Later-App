@@ -27,8 +27,12 @@ Uri? inviteIn(String text) {
 /// The small card shown over another app when you tap Share → Little Later.
 /// It never opens the full app: save, and the window closes by itself.
 class ShareApp extends StatefulWidget {
-  const ShareApp({super.key, required this.store, required this.text, required this.auth, required this.sync, required this.reminders});
+  const ShareApp({super.key, required this.store, required this.text, required this.auth, required this.sync, required this.reminders, this.backdrop, this.demo = false});
   final AppStore store;
+  /// Browser preview only: a picture behind the card, and the card comes
+  /// back after closing instead of leaving the app.
+  final Widget? backdrop;
+  final bool demo;
   final String text;
   final AuthService auth;
   final SyncService sync;
@@ -44,6 +48,7 @@ class _ShareAppState extends State<ShareApp> implements AppActions {
   bool _shown = false;
   Future<void>? _syncReady;
   String? _joinMsg;
+  int _round = 0;
 
   AppStore get store => widget.store;
   @override
@@ -80,6 +85,11 @@ class _ShareAppState extends State<ShareApp> implements AppActions {
   Future<void> close() async {
     setState(() => _shown = false);
     await Future.delayed(const Duration(milliseconds: 250));
+    if (widget.demo) {
+      await Future.delayed(const Duration(milliseconds: 1400));
+      if (mounted) setState(() => [_round++, _shown = true]);
+      return;
+    }
     await SystemNavigator.pop();
   }
 
@@ -131,6 +141,7 @@ class _ShareAppState extends State<ShareApp> implements AppActions {
           resizeToAvoidBottomInset: false,
           body: Stack(
             children: [
+              if (widget.backdrop != null) Positioned.fill(child: widget.backdrop!),
               Positioned.fill(
                 child: GestureDetector(
                   onTap: close,
@@ -146,11 +157,13 @@ class _ShareAppState extends State<ShareApp> implements AppActions {
                 left: 0,
                 right: 0,
                 bottom: _shown ? 0 : -700,
-                child: _joinMsg != null
-                    ? _joinCard(ll)
-                    : Builder(
-                        builder: (_) => ShareSave(text: widget.text, onDone: close, onSaved: _afterSave),
-                      ),
+                // Rise with the keyboard so the field you type in stays in view.
+                child: Builder(
+                  builder: (bc) => Padding(
+                    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(bc).bottom),
+                    child: _joinMsg != null ? _joinCard(ll) : ShareSave(key: ValueKey(_round), text: widget.text, onDone: close, onSaved: _afterSave),
+                  ),
+                ),
               ),
               ToastView(controller: _toast, onUndo: () {}),
             ],
