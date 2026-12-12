@@ -306,7 +306,12 @@ class Toggle extends StatelessWidget {
           duration: const Duration(milliseconds: 300),
           curve: Motion.spring,
           alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(width: 22, height: 22, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white)),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: on ? ll.onInk : Colors.white, boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 4, offset: Offset(0, 1))]),
+          ),
         ),
       ),
     );

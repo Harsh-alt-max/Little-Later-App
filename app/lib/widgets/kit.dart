@@ -222,7 +222,12 @@ class LLToggle extends StatelessWidget {
             duration: const Duration(milliseconds: 450),
             curve: Motion.spring,
             alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container(width: 26, height: 26, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 6, offset: Offset(0, 2))])),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: on ? ll.onInk : Colors.white, boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 6, offset: Offset(0, 2))]),
+            ),
           ),
         ),
       ),

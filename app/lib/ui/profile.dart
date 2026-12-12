@@ -160,7 +160,7 @@ class ProfileView extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 20),
-            Center(child: Mono('Little Later 3.0.5', color: ll.ink3)),
+            Center(child: Mono('Little Later 3.0.6', color: ll.ink3)),
           ],
         );
       },
