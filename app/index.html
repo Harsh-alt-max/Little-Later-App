@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base href="./">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="description" content="Save it now. Get it back later.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f1f5fb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Little Later">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.json">
+<title>Little Later</title>
+<style>
+@font-face{font-family:Geist;font-weight:400;font-display:swap;src:url(assets/assets/fonts/Geist-Regular.ttf)}
+@font-face{font-family:Geist;font-weight:500;font-display:swap;src:url(assets/assets/fonts/Geist-Medium.ttf)}
+@font-face{font-family:Geist;font-weight:600;font-display:swap;src:url(assets/assets/fonts/Geist-SemiBold.ttf)}
+:root{--bg:#f1f5fb;--ink:#14203a;--ink2:rgba(20,32,58,.66);--ink3:rgba(20,32,58,.46);--line:rgba(20,32,58,.08);--chip:rgba(20,32,58,.05)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);overscroll-behavior:none}
+body{color:var(--ink);font:400 16px/1.45 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+#splash,#get{position:fixed;inset:0;z-index:10;background:radial-gradient(90% 50% at 20% 0,#d6e5fb,transparent 70%),var(--bg)}
+#splash{display:grid;place-items:center;transition:opacity .35s}
+#splash img{width:92px;height:92px;border-radius:24px;animation:in .6s cubic-bezier(.34,1.4,.5,1) both}
+#splash.off{opacity:0;pointer-events:none}
+@keyframes in{from{opacity:0;transform:scale(.86)}}
+#get{overflow:auto;padding:calc(48px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom))}
+#get .in{max-width:420px;min-height:100%;margin:0 auto;display:flex;flex-direction:column}
+.perch{position:relative;width:112px;height:88px;border-bottom:3px solid var(--ink)}
+.perch svg{position:absolute;left:14px;bottom:-9px;width:84px}
+h1{font-size:40px;font-weight:600;letter-spacing:-.05em;line-height:1.02;margin:30px 0 28px}
+h1 span{color:var(--ink3)}
+ol{list-style:none;padding:0;background:#fff;border-radius:26px;box-shadow:inset 0 0 0 1px var(--line)}
+li{display:flex;align-items:center;gap:14px;padding:16px 18px}
+li+li{border-top:1px solid var(--line)}
+li i{flex:none;width:46px;height:46px;border-radius:14px;background:var(--chip);display:grid;place-items:center}
+li svg{width:23px;height:23px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+li img{width:46px;height:46px;border-radius:14px;box-shadow:0 0 0 1px var(--line)}
+li b{display:block;font-weight:500}
+li small{color:var(--ink3);font-size:13.5px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:56px;margin-top:16px;border:0;border-radius:99px;background:var(--ink);color:#fff;font:600 16px Geist,sans-serif;text-decoration:none}
+.txt{align-self:center;margin-top:auto;padding:22px 12px 0;border:0;background:none;color:var(--ink2);font:500 15px Geist,sans-serif}
+html.kept #splash{background:var(--bg)}
+</style>
+<script>try{const c=localStorage.ll_bg;if(c&&c!=='#f1f5fb'){const h=document.documentElement;h.classList.add('kept');h.style.setProperty('--bg',c);document.querySelector('meta[name=theme-color]').content=c}}catch(_){}</script>
+</head>
+<body>
+<div id="splash"><img src="icons/Icon-192.png" alt="Little Later"></div>
+<div id="get" hidden><div class="in">
+  <div class="perch" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 212 212"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFDCC0"/><stop offset="1" stop-color="#FF8547"/></linearGradient><radialGradient id="h" cx=".35" cy=".2" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="58" cy="46" rx="17" ry="24" transform="rotate(-30 58 46)" fill="#FF9558"/><ellipse cx="142" cy="46" rx="17" ry="24" transform="rotate(30 142 46)" fill="#FF9558"/><rect x="28" y="40" width="144" height="146" rx="64" fill="url(#b)"/><rect x="28" y="40" width="144" height="146" rx="64" fill="url(#h)"/><path d="M58 112 q18 -24 36 0" fill="none" stroke="#1C1A33" stroke-width="9" stroke-linecap="round"/><path d="M106 112 q18 -24 36 0" fill="none" stroke="#1C1A33" stroke-width="9" stroke-linecap="round"/><path d="M90 138 q10 9 20 0" fill="none" stroke="#1C1A33" stroke-width="6" stroke-linecap="round"/></svg></div>
+  <section id="g-ios" hidden>
+    <h1>Put Little Later<br><span>on your iPhone.</span></h1>
+    <ol>
+      <li><i><svg viewBox="0 0 24 24"><path d="M12 14.5V3.5M8 7l4-3.8L16 7M7.5 10.5H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5"/></svg></i><div><b>Tap Share</b><small>In the bar, or under •••</small></div></li>
+      <li><i><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8.5v7M8.5 12h7"/></svg></i><div><b>Add to Home Screen</b><small>Scroll down a little to find it</small></div></li>
+      <li><img src="icons/Icon-192.png" alt=""><div><b>Open it from there</b><small>That’s it</small></div></li>
+    </ol>
+  </section>
+  <section id="g-in" hidden>
+    <h1>Open this<br><span>in Safari.</span></h1>
+    <ol>
+      <li><i><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></i><div><b>Tap •••</b><small>At the top of this screen</small></div></li>
+      <li><i><svg viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/></svg></i><div><b>Open in external browser</b><small>Or copy the link and paste it in Safari</small></div></li>
+    </ol>
+    <button class="btn" id="copy">Copy link</button>
+  </section>
+  <section id="g-and" hidden>
+    <h1>Little Later<br><span>for Android.</span></h1>
+    <a class="btn" href="https://github.com/Harsh-alt-max/Little-Later-App/releases/latest/download/Little-Later.apk">Download the app</a>
+  </section>
+  <button class="txt" id="here">Use it in the browser</button>
+</div></div>
+<script src="ll-web.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let booted = false;
+  function boot() {
+    if (booted) return; booted = true;
+    $('get').hidden = true;
+    addEventListener('flutter-first-frame', () => { $('splash').classList.add('off'); setTimeout(() => $('splash').remove(), 400); });
+    const go = () => { const s = document.createElement('script'); s.src = 'flutter_bootstrap.js'; s.async = true; document.body.append(s); };
+    // Wait for the worker (photos come from it), but never long.
+    Promise.race([LL.watching, new Promise((r) => setTimeout(r, 2500))]).then(go, go);
+  }
+  const ua = navigator.userAgent, q = new URLSearchParams(location.search);
+  const inApp = /Instagram|FBAN|FBAV|Threads|Snapchat|Line\/|TikTok|musical_ly|LinkedInApp|Twitter/i.test(ua);
+  const which = LL.standalone || q.has('cid') || sessionStorage.getItem('ll_here') ? '' : LL.ios ? (inApp ? 'g-in' : 'g-ios') : /Android/i.test(ua) ? 'g-and' : '';
+  if (!which) return boot();
+  $(which).hidden = false; $('get').hidden = false; $('splash').hidden = true;
+  $('here').hidden = which === 'g-in';
+  $('here').onclick = () => { try { sessionStorage.setItem('ll_here', '1'); } catch (_) {} $('splash').hidden = false; boot(); };
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(LL.home); $('copy').textContent = 'Copied'; } catch (_) { $('copy').textContent = LL.home.replace('https://', ''); } };
+})();
+</script>
+</body>
+</html>
