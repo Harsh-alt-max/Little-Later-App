@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/plat.dart';
 import '../theme/tokens.dart';
 
 /// Cover image for a saved link (video thumbnail / og:image), with a calm
@@ -21,7 +22,7 @@ class Cover extends StatelessWidget {
     final usable = url.startsWith('http');
     Widget img = usable
         ? Image.network(
-            url,
+            Plat.image(url),
             fit: BoxFit.cover,
             gaplessPlayback: true,
             cacheWidth: 720,

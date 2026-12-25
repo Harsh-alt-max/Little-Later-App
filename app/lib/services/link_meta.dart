@@ -6,8 +6,11 @@ import '../data/store.dart';
 import '../data/titles.dart';
 
 class LinkMeta {
-  const LinkMeta({this.title, this.image});
+  const LinkMeta({this.title, this.image, this.tried = true});
   final String? title, image;
+
+  /// False when the page couldn't be looked up at all, so it's worth trying again later.
+  final bool tried;
 }
 
 String? youtubeId(String url) {
@@ -26,23 +29,28 @@ String? _meta(String body, String prop) {
   return a ?? RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']$prop["\']', caseSensitive: false).firstMatch(body)?.group(1);
 }
 
-/// Browser preview only: canned titles and pictures (a browser can't read
-/// other sites' pages).
+/// Browser only (a browser can't read other sites' pages): canned titles and
+/// pictures in the preview, the helper's answers in the iPhone web app.
 Future<LinkMeta> Function(String url)? metaOverride;
+
+/// YouTube tells anyone the title, browsers included. Null for other sites.
+Future<LinkMeta?> youtubeMeta(String url) async {
+  final yt = youtubeId(url);
+  if (yt == null) return null;
+  String? title;
+  try {
+    final r = await http.get(Uri.parse('https://www.youtube.com/oembed?format=json&url=${Uri.encodeComponent(url)}')).timeout(const Duration(seconds: 5));
+    if (r.statusCode == 200) title = (jsonDecode(r.body) as Map)['title'] as String?;
+  } catch (_) {}
+  return LinkMeta(title: title == null ? null : cleanTitle(title), image: 'https://i.ytimg.com/vi/$yt/hqdefault.jpg');
+}
 
 /// Page title and cover image (YouTube thumbnail, og:image or twitter:image).
 Future<LinkMeta> fetchMeta(String url) async {
   if (metaOverride != null) return metaOverride!(url);
   try {
-    final yt = youtubeId(url);
-    if (yt != null) {
-      String? title;
-      try {
-        final r = await http.get(Uri.parse('https://www.youtube.com/oembed?format=json&url=${Uri.encodeComponent(url)}')).timeout(const Duration(seconds: 5));
-        if (r.statusCode == 200) title = (jsonDecode(r.body) as Map)['title'] as String?;
-      } catch (_) {}
-      return LinkMeta(title: title == null ? null : cleanTitle(title), image: 'https://i.ytimg.com/vi/$yt/hqdefault.jpg');
-    }
+    final yt = await youtubeMeta(url);
+    if (yt != null) return yt;
     // Social sites send their preview tags to link-preview bots.
     final social = RegExp('instagram|facebook|threads').hasMatch(url);
     final r = await http
@@ -74,9 +82,13 @@ Future<LinkMeta> fetchMeta(String url) async {
 /// Fill in covers for saved links that don't have one yet (older saves, the extension).
 Future<void> backfillCovers(AppStore st, {int max = 12}) async {
   // Also fixes titles of links saved with just their address (e.g. right-click in Chrome).
-  final todo = st.items.where((i) => i.url.isNotEmpty && ((i.thumbnail.isEmpty && i.extra['coverTried'] != true) || i.title == i.url) && !i.isDone).take(max).toList();
+  final todo = st.items.where((i) => i.url.isNotEmpty && ((i.thumbnail.isEmpty && i.extra['coverTried'] != true) || i.title == i.url) && !i.isDone).toList();
+  var n = 0;
   for (final it in todo) {
+    if (n >= max) break;
     final m = await fetchMeta(it.url);
+    if (!m.tried) continue;
+    n++;
     it.extra['coverTried'] = true;
     if (m.image != null && it.thumbnail.isEmpty) it.thumbnail = m.image!;
     if (it.title == it.url && (m.title ?? '').isNotEmpty) it.title = m.title!;

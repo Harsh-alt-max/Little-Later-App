@@ -13,6 +13,7 @@ import 'mascot/mascot_view.dart';
 import 'screens/folders_screen.dart';
 import 'screens/onboarding.dart';
 import 'services/auth.dart';
+import 'services/plat.dart';
 import 'services/reminders.dart';
 import 'services/sync.dart';
 import 'services/link_meta.dart';
@@ -31,13 +32,16 @@ import 'ui/voice.dart';
 import 'services/haptics.dart';
 
 class Services {
-  Services({required this.auth, required this.sync, required this.reminders, this.platform = true});
+  Services({required this.auth, required this.sync, required this.reminders, this.platform = true, this.notice});
   final AuthService auth;
   final SyncService sync;
   final Reminders reminders;
 
   /// False in tests: skips share intents and deep links.
   final bool platform;
+
+  /// Something to say once the app is open.
+  final String? notice;
 }
 
 class LittleLaterApp extends StatelessWidget {
@@ -115,10 +119,22 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver implements Ap
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkIn();
       if (store.onboarded && store.notifOn) reminders.askPermission();
+      Plat.onNeedNotifications = _askNotifications;
+      if (widget.services.notice != null) _toast.show(widget.services.notice!);
       final id = reminders.launchItemId;
       if (id != null) _openReminderId(id);
     });
     if (widget.services.platform) _listenPlatform();
+  }
+
+  /// iPhone web app: the first time something is due later, offer notifications.
+  bool _askedNotif = false;
+  void _askNotifications() {
+    if (_askedNotif || !store.onboarded) return;
+    _askedNotif = true;
+    Timer(const Duration(milliseconds: 1400), () {
+      if (mounted) notifySheet(_c);
+    });
   }
 
   void _listenPlatform() {
@@ -195,7 +211,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver implements Ap
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.paused) sync.flush();
+    if (s == AppLifecycleState.paused || (Plat.web && s == AppLifecycleState.hidden)) sync.flush();
     if (s == AppLifecycleState.resumed) {
       store.reloadFromDisk(); // pick up saves made from the share window
       auth.onResumed();
@@ -212,6 +228,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver implements Ap
 
   @override
   void dispose() {
+    Plat.onNeedNotifications = null;
     WidgetsBinding.instance.removeObserver(this);
     for (final s in _subs) {
       s.cancel();

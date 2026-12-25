@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "little-later-helper",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "durable_objects": {
+    "bindings": [
+      { "name": "KEYS", "class_name": "Keys" },
+      { "name": "DEVICE", "class_name": "Device" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Keys", "Device"] }]
+}

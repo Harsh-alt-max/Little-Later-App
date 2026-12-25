@@ -13,6 +13,7 @@ import '../data/nl.dart';
 import '../data/store.dart';
 import '../screens/save_sheet.dart' show parseLink, fetchTitle, LinkInfo, suggestFolder, extractUrl, newFolderSheet;
 import '../services/haptics.dart';
+import '../services/plat.dart';
 import '../theme/tokens.dart';
 import 'actions.dart';
 import 'kit.dart';
@@ -481,6 +482,11 @@ class SaveBodyState extends State<SaveBody> {
     try {
       final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, imageQuality: 78);
       if (x == null) return;
+      if (Plat.keepPhoto != null) {
+        final kept = await Plat.keepPhoto!(x.path);
+        if (mounted) setState(() => _photo = kept);
+        return;
+      }
       final dir = await getApplicationDocumentsDirectory();
       final f = await File(x.path).copy('${dir.path}/ll_${DateTime.now().millisecondsSinceEpoch}.jpg');
       if (mounted) setState(() => _photo = f.path);
@@ -538,7 +544,7 @@ class SaveBodyState extends State<SaveBody> {
         if (_step.text.trim().isNotEmpty) it.tasks.add(TodoTask(id: newId(), text: _step.text.trim()));
       }
       if (_photo != null) {
-        it.thumbnail = Uri.file(_photo!).toString();
+        it.thumbnail = _photo!.startsWith('http') ? _photo! : Uri.file(_photo!).toString();
         it.extra['photo'] = true;
       }
     }
@@ -635,7 +641,7 @@ class SaveBodyState extends State<SaveBody> {
                 child: SizedBox(
                   width: 56,
                   height: 56,
-                  child: _info!.image.isNotEmpty ? Image.network(_info!.image, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: ll.chip)) : Container(color: ll.chip, alignment: Alignment.center, child: Text(_info!.domain[0].toUpperCase(), style: t(20, FontWeight.w600, ll.ink2))),
+                  child: _info!.image.isNotEmpty ? Image.network(Plat.image(_info!.image), fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: ll.chip)) : Container(color: ll.chip, alignment: Alignment.center, child: Text(_info!.domain[0].toUpperCase(), style: t(20, FontWeight.w600, ll.ink2))),
                 ),
               ),
               const SizedBox(width: 12),
@@ -868,7 +874,7 @@ class SaveBodyState extends State<SaveBody> {
         Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Stack(children: [
-            ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.file(File(_photo!), height: 120, width: double.infinity, fit: BoxFit.cover)),
+            ClipRRect(borderRadius: BorderRadius.circular(18), child: Image(image: (_photo!.startsWith('http') ? NetworkImage(_photo!) : FileImage(File(_photo!))) as ImageProvider, height: 120, width: double.infinity, fit: BoxFit.cover)),
             Positioned(top: 8, right: 8, child: RoundBtn(icon: 'x', size: 34, iconSize: 16, onTap: () => setState(() => _photo = null))),
           ]),
         ),

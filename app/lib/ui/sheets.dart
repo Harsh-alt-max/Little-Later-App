@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/store.dart';
 import '../mascot/mascot_svg.dart';
 import '../services/haptics.dart';
+import '../services/plat.dart';
 import '../theme/tokens.dart';
 import 'kit.dart';
 import 'profile.dart' show quietLabel;
@@ -44,6 +45,39 @@ Future<void> renameSheet(BuildContext context, RenameWho who) {
       const SizedBox(height: 16),
       Row(children: [GhostBtn(label: 'Cancel', onTap: () => Navigator.of(ctx).pop()), const SizedBox(width: 8), Expanded(child: AccentBtn(label: 'Save', onTap: save))]),
     ]);
+  });
+}
+
+/// iPhone web app: ask to show notifications (iPhones only ask from a tap).
+Future<void> notifySheet(BuildContext context) => showLLSheet(context, (ctx) {
+      final s = AppScope.of(ctx);
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SheetHead('Let ${s.store.mascotName} remind you', sub: 'Get a notification when something is due.'),
+        const Center(child: Lil(size: 120, mood: Mood.happy)),
+        const SizedBox(height: 18),
+        AccentBtn(
+          label: 'Turn on notifications',
+          onTap: () async {
+            final nav = Navigator.of(ctx);
+            await turnOnNotifications(ctx);
+            nav.pop();
+          },
+        ),
+        const SizedBox(height: 8),
+        GhostBtn(label: 'Not now', onTap: () => Navigator.of(ctx).pop()),
+      ]);
+    });
+
+/// Must be called straight from a tap.
+Future<void> turnOnNotifications(BuildContext context) async {
+  final s = AppScope.of(context);
+  if (!Plat.installed) return s.toast.show('Add Little Later to your Home Screen first');
+  final r = await Plat.askNotifications?.call() ?? 'none';
+  s.toast.show(switch (r) {
+    'granted' => 'Notifications are on',
+    'denied' => 'Turn them on in iPhone Settings, under Notifications',
+    'default' => 'Notifications are off',
+    _ => 'Couldn’t turn them on. Try again',
   });
 }
 

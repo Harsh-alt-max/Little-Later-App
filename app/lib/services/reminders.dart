@@ -66,20 +66,26 @@ class Reminders {
     );
   }
 
-  /// Someone added something to a shared folder: tell this phone (unless muted).
-  Future<void> sharedAdded(Folder f, Item it) async {
-    if (!_ready || !store.notifOn || store.isMuted(f) || it.extra['msg'] == true) return;
+  @protected
+  (String, String) sharedText(Folder f, Item it) {
     final who = '${it.extra['senderName'] ?? ''}'.isNotEmpty ? '${it.extra['senderName']}' : '${it.extra['senderEmail'] ?? 'Someone'}'.split('@').first;
     final what = it.kind == ItemKind.todoList
         ? 'a to-do'
         : it.url.isNotEmpty
         ? 'a link'
         : 'a reminder';
+    return ('${f.name} · $who added $what', it.title);
+  }
+
+  /// Someone added something to a shared folder: tell this phone (unless muted).
+  Future<void> sharedAdded(Folder f, Item it) async {
+    if (!_ready || !store.notifOn || store.isMuted(f) || it.extra['msg'] == true) return;
+    final (title, body) = sharedText(f, it);
     try {
       await _plugin.show(
         id: 500000 + (it.id.hashCode & 0xffff),
-        title: '${f.name} · $who added $what',
-        body: it.title,
+        title: title,
+        body: body,
         payload: it.id,
         notificationDetails: NotificationDetails(android: _details(group: 'shared_${f.collabId}')),
       );
@@ -173,7 +179,8 @@ class Reminders {
   }
 
   /// Move a time out of quiet hours (your own hours, e.g. 11 pm–7 am) to when they end.
-  DateTime _quiet(DateTime d) {
+  @protected
+  DateTime quiet(DateTime d) {
     if (!store.inQuiet(d)) return d;
     final to = store.quietToMin;
     var e = DateTime(d.year, d.month, d.day, to ~/ 60, to % 60);
@@ -190,7 +197,7 @@ class Reminders {
       _scheduled.clear();
       if (!store.notifOn) return;
       final now = DateTime.now();
-      final live = store.items.where((i) => !i.isDone && i.extra['msg'] != true && i.extra['noAlert'] != true && i.whenTs > 0 && !store.isMutedName(i.folder));
+      final live = store.items.where(alerts);
       final up = live.where((i) => !i.repeats && i.whenTs > now.millisecondsSinceEpoch).toList()
         ..sort((a, b) => a.whenTs.compareTo(b.whenTs));
       final a = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -199,7 +206,7 @@ class Reminders {
         exact = await a?.canScheduleExactNotifications() ?? true;
       } catch (_) {}
       for (final it in up.take(48)) {
-        final when = _quiet(DateTime.fromMillisecondsSinceEpoch(it.whenTs));
+        final when = quiet(DateTime.fromMillisecondsSinceEpoch(it.whenTs));
         final nid = 1000 + (it.id.hashCode & 0x3fffffff);
         _scheduled.add(nid);
         await _plugin.zonedSchedule(
@@ -207,7 +214,7 @@ class Reminders {
           scheduledDate: tz.TZDateTime.from(when, tz.local),
           notificationDetails: NotificationDetails(android: _details()),
           androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
-          title: _sharedFolder(it.folder) != null ? '${_sharedFolder(it.folder)} · ${_question(it)}' : '${store.mascotName} says: ${_question(it)}',
+          title: alertTitle(it),
           body: it.title,
           payload: it.id,
         );
@@ -220,7 +227,7 @@ class Reminders {
         final every = days.length == 7;
         for (final d in every ? [0] : days) {
           var at = nextRepeat(base, every ? days : [d], from);
-          at = _quiet(at);
+          at = quiet(at);
           final nid = 1000 + ((it.id.hashCode + d * 7919) & 0x3fffffff);
           _scheduled.add(nid);
           await _plugin.zonedSchedule(
@@ -229,13 +236,23 @@ class Reminders {
             notificationDetails: NotificationDetails(android: _details()),
             androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
             matchDateTimeComponents: every ? DateTimeComponents.time : DateTimeComponents.dayOfWeekAndTime,
-            title: _sharedFolder(it.folder) != null ? '${_sharedFolder(it.folder)} · ${_question(it)}' : '${store.mascotName} says: ${_question(it)}',
+            title: alertTitle(it),
             body: it.title,
             payload: it.id,
           );
         }
       }
     } catch (_) {}
+  }
+
+  /// Has a time, isn't done, and hasn't been muted.
+  @protected
+  bool alerts(Item i) => !i.isDone && i.extra['msg'] != true && i.extra['noAlert'] != true && i.whenTs > 0 && !store.isMutedName(i.folder);
+
+  @protected
+  String alertTitle(Item it) {
+    final shared = _sharedFolder(it.folder);
+    return shared != null ? '$shared · ${_question(it)}' : '${store.mascotName} says: ${_question(it)}';
   }
 
   String? _sharedFolder(String name) {

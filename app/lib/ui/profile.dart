@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
 import '../data/store.dart';
 import '../widgets/kit.dart' show confirmSheet;
+import '../services/plat.dart';
 import '../theme/tokens.dart';
 import 'kit.dart';
 import 'sheets.dart';
@@ -121,8 +122,19 @@ class ProfileView extends StatelessWidget {
               child: SegTabs(options: const [('light', 'Light'), ('dark', 'Dark')], value: st.darkTheme ? 'dark' : 'light', onChanged: (v) => st.setTheme(v == 'dark')),
             ),
             Group(children: [
-              SetRow(icon: 'music', title: 'Reminder sound', trailingText: const ['Lil hello', 'Pop pop', 'Soft chime'][st.tone], onTap: () => toneSheet(context)),
-              SetRow(icon: 'vibe', title: 'Strong vibration', trailing: Toggle(on: st.strongVibe, onTap: () => st.setPrefs(vibe: !st.strongVibe)), onTap: () => st.setPrefs(vibe: !st.strongVibe)),
+              if (Plat.web)
+                SetRow(
+                  icon: 'bell',
+                  title: 'Notifications',
+                  trailingText: Plat.notifications() == 'granted' ? 'On' : 'Off',
+                  onTap: () async {
+                    if (Plat.notifications() == 'granted') return s.toast.show('To turn them off, use iPhone Settings');
+                    await turnOnNotifications(context);
+                    if (context.mounted) (context as Element).markNeedsBuild();
+                  },
+                ),
+              if (!Plat.web) SetRow(icon: 'music', title: 'Reminder sound', trailingText: const ['Lil hello', 'Pop pop', 'Soft chime'][st.tone], onTap: () => toneSheet(context)),
+              if (!Plat.web) SetRow(icon: 'vibe', title: 'Strong vibration', trailing: Toggle(on: st.strongVibe, onTap: () => st.setPrefs(vibe: !st.strongVibe)), onTap: () => st.setPrefs(vibe: !st.strongVibe)),
               SetRow(icon: 'quiet', title: 'Quiet hours', sub: st.quietOn ? quietLabel(st) : null, trailing: Toggle(on: st.quietOn, onTap: () => st.setQuiet(on: !st.quietOn)), onTap: () => quietSheet(context)),
             ]),
             Group(children: [
@@ -133,7 +145,7 @@ class ProfileView extends StatelessWidget {
                 onTap: () => launchUrl(Uri(scheme: 'mailto', path: 'harshksingh100@gmail.com', query: 'subject=${Uri.encodeComponent('Little Later feedback')}'), mode: LaunchMode.externalApplication),
               ),
               SetRow(icon: 'insta', title: 'Connect with us on Instagram', onTap: () => launchUrl(Uri.parse('https://www.instagram.com/littlelater_/'), mode: LaunchMode.externalApplication)),
-              SetRow(icon: 'link', title: 'Save from other apps', onTap: () => s.toast.show('In any app, tap Share → Little Later')),
+              SetRow(icon: 'link', title: 'Save from other apps', onTap: () => s.toast.show(Plat.web ? 'Copy a link in any app, then paste it here' : 'In any app, tap Share → Little Later')),
             ]),
             Group(children: [
               if (st.signedIn)

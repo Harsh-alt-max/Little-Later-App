@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../data/store.dart';
 import '../mascot/mascot_svg.dart';
 import '../mascot/mascot_view.dart';
 import '../services/haptics.dart';
+import '../services/plat.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
@@ -477,8 +479,8 @@ class Cover2 extends StatelessWidget {
         );
     Widget img;
     if (url.startsWith('http')) {
-      img = Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => ph());
-    } else if (url.startsWith('file://')) {
+      img = Image.network(Plat.image(url), fit: BoxFit.cover, errorBuilder: (_, _, _) => ph());
+    } else if (url.startsWith('file://') && !kIsWeb) {
       img = Image.file(File(Uri.parse(url).toFilePath()), fit: BoxFit.cover, errorBuilder: (_, _, _) => ph());
     } else if (url.startsWith('data:image')) {
       try {

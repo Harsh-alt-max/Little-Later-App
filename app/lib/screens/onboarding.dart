@@ -11,6 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/icons.dart';
 import '../widgets/kit.dart';
 import '../services/haptics.dart';
+import '../services/plat.dart';
 
 /// v7 onboarding: three steps, pick a look and a name, then sign in.
 class Onboarding extends StatefulWidget {
@@ -28,9 +29,9 @@ class _OnboardingState extends State<Onboarding> {
   bool _authOpen = false;
   bool _guestOpen = false;
 
-  static const _copy = [
+  static final _copy = [
     ('Save it now.\nGet back to it later.', 'Links, reminders and to-dos, back when you need them.'),
-    ('Share from\nany app.', 'Tap Share, then Little Later.'),
+    if (Plat.web) ('Copy any link.\nPaste it here.', 'From Instagram, YouTube, anywhere.') else ('Share from\nany app.', 'Tap Share, then Little Later.'),
     ('Meet your\nlittle buddy.', 'It grows as you come back each day.'),
   ];
 
@@ -255,9 +256,9 @@ class _OnboardingState extends State<Onboarding> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(padding: const EdgeInsets.fromLTRB(4, 0, 0, 10), child: Text('Share to', style: t(12, FontWeight.w600, ll.ink3))),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                _app(ll, LLIcon('link', size: 20, color: ll.ink3), 'Copy'),
+                _app(ll, LLIcon('link', size: 20, color: Plat.web ? ll.onAccent : ll.ink3), 'Copy', hi: Plat.web),
                 _app(ll, LLIcon('book', size: 20, color: ll.ink3), 'Notes'),
-                _app(ll, SizedBox(width: 34, height: 38, child: MascotView(stage: 1, style: st.mascotStyle as MascotStyle, live: false, staticMood: Mood.happy)), 'Little Later', hi: true),
+                if (Plat.web) _app(ll, LLIcon('mail', size: 20, color: ll.ink3), 'Mail') else _app(ll, SizedBox(width: 34, height: 38, child: MascotView(stage: 1, style: st.mascotStyle as MascotStyle, live: false, staticMood: Mood.happy)), 'Little Later', hi: true),
                 _app(ll, LLIcon('dots', size: 20, color: ll.ink3), 'More'),
               ]),
             ]),

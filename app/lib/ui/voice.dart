@@ -3,6 +3,7 @@
 // close the panel. Tap the words to fix them.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
@@ -10,6 +11,7 @@ import '../data/nl.dart';
 import '../mascot/mascot_svg.dart';
 import '../mascot/mascot_view.dart';
 import '../services/haptics.dart';
+import '../services/plat.dart';
 import '../theme/tokens.dart';
 import '../data/store.dart';
 import 'actions.dart';
@@ -111,7 +113,7 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
     };
     _stt.errorListener = (e) {
       final m = e.errorMsg;
-      if (m.contains('permission')) {
+      if (m.contains('permission') || m.contains('not-allowed') || m.contains('audio-capture')) {
         _restartT?.cancel();
         if (mounted) setState(() => _phase = _Phase.failed);
         return;
@@ -176,7 +178,7 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
           partialResults: true,
           listenMode: ListenMode.dictation,
           cancelOnError: false,
-          localeId: _lang.replaceAll('-', '_'),
+          localeId: kIsWeb ? _lang : _lang.replaceAll('-', '_'),
           pauseFor: const Duration(seconds: 5),
           listenFor: const Duration(seconds: 60),
         ),
@@ -390,6 +392,7 @@ class _VoiceState extends State<_Voice> with TickerProviderStateMixin {
             : v.isEmpty
             ? 'Mic paused. Tap the mic to talk.'
             : 'Mic paused. Tap the mic to say more, or tap Add.',
+      _Phase.failed when Plat.web => 'Tap above and use the mic on your keyboard.',
       _Phase.failed => 'The mic isn’t available. Type above, or add them with +.',
     };
     final addLabel = link != null
