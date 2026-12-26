@@ -1,8 +1,7 @@
 // The bits of the iPhone web app that Flutter can't do by itself.
 window.LL = (() => {
-  // The helper's address (helper/README.md). Empty: reminders ring only while
-  // the app is open, and links from apps other than YouTube get no picture.
-  const HELPER = '';
+  // The helper's address (helper/README.md).
+  const HELPER = 'https://little-later-app.littlelater69.workers.dev';
   const CLIENT = '239842393149-7hjnknoijcmb7uvejp1soe8fbco09u47.apps.googleusercontent.com';
   const HOME = location.origin + location.pathname.replace(/[^/]*$/, '');
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
